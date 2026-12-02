@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { dummyEquipments } from '../data/equipments';
 
 export default function EquipmentDetail() {
