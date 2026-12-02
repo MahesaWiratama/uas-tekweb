@@ -1,0 +1,136 @@
+import { useState } from 'react';
+import { FlaskConical, ShieldCheck, User } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { USER_ROLES } from '../constants/apiEndpoints';
+import { useAuthStore } from '../store/useAuthStore';
+
+export function Login() {
+  const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const role = useAuthStore((state) => state.role);
+  const isLoading = useAuthStore((state) => state.isLoading);
+  const error = useAuthStore((state) => state.error);
+  const login = useAuthStore((state) => state.login);
+
+  const [email, setEmail] = useState('laboran@lab.univ.ac.id');
+  const [password, setPassword] = useState('password123');
+
+  if (isAuthenticated && role === USER_ROLES.LABORAN) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (isAuthenticated && role !== USER_ROLES.LABORAN) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const result = await login({ email, password });
+    if (result?.user?.role === USER_ROLES.LABORAN) {
+      navigate('/admin/dashboard', { replace: true });
+      return;
+    }
+    navigate('/unauthorized', { replace: true });
+  };
+
+  const handleQuickLogin = async (selectedRole) => {
+    const result = await login({ role: selectedRole });
+    if (result?.user?.role === USER_ROLES.LABORAN) {
+      navigate('/admin/dashboard', { replace: true });
+      return;
+    }
+    navigate('/unauthorized', { replace: true });
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <FlaskConical className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-slate-900">Masuk LabFlow</h1>
+            <p className="text-sm text-slate-500">
+              Sistem Peminjaman Alat Laboratorium
+            </p>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="login-email"
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+            >
+              Email
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+            >
+              Kata Sandi
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {isLoading ? 'Memproses...' : 'Masuk'}
+          </button>
+        </form>
+
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-400">
+            Uji Cepat Role (Tahap Mock)
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleQuickLogin(USER_ROLES.LABORAN)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Masuk Laboran
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickLogin(USER_ROLES.MAHASISWA)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              <User className="h-4 w-4" />
+              Masuk Mahasiswa
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
