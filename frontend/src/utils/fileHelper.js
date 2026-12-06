@@ -49,9 +49,9 @@ export const resolveFileUrl = (filePath) => {
   return `${normalizedBase}${normalizedPath}`;
 };
 
-export const buildEquipmentFormData = (payload) => {
+export const buildEquipmentFormData = (payload, { isUpdate = false } = {}) => {
   const formData = new FormData();
-  formData.append('unit_code', payload.unit_code.trim());
+  formData.append('code_unit', payload.unit_code.trim());
   formData.append('name', payload.name.trim());
   formData.append('category_id', String(payload.category_id));
   formData.append('stock', String(payload.stock));
@@ -59,6 +59,9 @@ export const buildEquipmentFormData = (payload) => {
 
   if (payload.photo_file instanceof File) {
     formData.append('photo', payload.photo_file);
+  }
+  if (isUpdate) {
+    formData.append('_method', 'PUT');
   }
 
   return formData;

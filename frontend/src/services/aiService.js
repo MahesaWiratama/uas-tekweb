@@ -23,11 +23,20 @@ export const aiService = {
       return getMockAiRecommendation(moduleTitle);
     }
 
-    const response = await api.post(
-      AI_ENDPOINTS.RECOMMEND,
-      { module_title: moduleTitle.trim() },
-      { timeout: timeoutMs },
-    );
-    return response.data?.data || response.data;
+    try {
+      const response = await api.post(
+        AI_ENDPOINTS.RECOMMEND,
+        { module_title: moduleTitle.trim() },
+        { timeout: timeoutMs },
+      );
+      return response.data?.data || response.data;
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        throw new Error('Endpoint AI (/api/ai/recommend) belum tersedia di backend.', {
+          cause: err,
+        });
+      }
+      throw err;
+    }
   },
 };

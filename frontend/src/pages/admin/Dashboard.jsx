@@ -23,23 +23,24 @@ export function Dashboard() {
   const equipments = useEquipmentStore((state) => state.equipments);
   const fetchEquipments = useEquipmentStore((state) => state.fetchEquipments);
   const borrowings = useBorrowStore((state) => state.borrowings);
+  const stats = useBorrowStore((state) => state.stats);
   const fetchBorrowings = useBorrowStore((state) => state.fetchBorrowings);
+  const fetchStats = useBorrowStore((state) => state.fetchStats);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
-    await Promise.all([fetchEquipments(), fetchBorrowings()]);
-  }, [fetchEquipments, fetchBorrowings]);
+    await Promise.all([fetchEquipments(), fetchBorrowings(), fetchStats()]);
+  }, [fetchEquipments, fetchBorrowings, fetchStats]);
 
   const { isLoading, error, refetch } = useFetch(loadDashboardData);
 
-  const totalEquipments = equipments.length;
-  const totalBorrowedUnits = equipments.reduce(
-    (total, item) => total + Number(item.borrowed_count || 0),
-    0,
-  );
-  const pendingCount = borrowings.filter(
-    (item) => item.status === BORROWING_STATUSES.PENDING,
-  ).length;
+  const totalEquipments = stats?.total_equipments ?? equipments.length;
+  const totalBorrowedUnits =
+    stats?.borrowed_units ??
+    equipments.reduce((total, item) => total + Number(item.borrowed_count || 0), 0);
+  const pendingCount =
+    stats?.pending_approvals ??
+    borrowings.filter((item) => item.status === BORROWING_STATUSES.PENDING).length;
   const recentBorrowings = borrowings.slice(0, 5);
 
   const summaryCards = [

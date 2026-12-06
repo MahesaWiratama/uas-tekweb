@@ -94,7 +94,7 @@ export const useEquipmentCrud = () => {
       unit_code: item.unit_code,
       name: item.equipment_name,
       stock: item.recommended_qty,
-      condition: 'Baik',
+      condition: 'baik',
     });
     setIsFormOpen(true);
     showToast({

@@ -22,7 +22,7 @@ const getInitialValues = (equipment, categories) => ({
   name: equipment?.name || '',
   category_id: equipment?.category_id || (categories[0]?.id ? String(categories[0].id) : ''),
   stock: equipment?.stock ?? 1,
-  condition: equipment?.condition || 'Baik',
+  condition: equipment?.condition || 'baik',
 });
 
 export function EquipmentModal({
