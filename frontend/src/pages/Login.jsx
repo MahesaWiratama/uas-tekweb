@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { FlaskConical, ShieldCheck, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { USER_ROLES } from '../constants/apiEndpoints';
 import { useAuthStore } from '../store/useAuthStore';
 
 export function Login() {
   const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const role = useAuthStore((state) => state.role);
   const isLoading = useAuthStore((state) => state.isLoading);
   const error = useAuthStore((state) => state.error);
   const login = useAuthStore((state) => state.login);
@@ -13,9 +15,27 @@ export function Login() {
   const [email, setEmail] = useState('arielfadly@undiksha.ac.id');
   const [password, setPassword] = useState('password123');
 
-  // FUNGSI LOGIN MAHASISWA (MEMAKSA OVERWRITE STATE ZUSTAND & LOCALSTORAGE)
+  const saveStudentSession = (userObj) => {
+    localStorage.setItem('student_token', 'mock-student-token-123');
+    localStorage.setItem(
+      'student_user',
+      JSON.stringify({
+        name: userObj?.name || 'Ariel Fadly Purba',
+        nim: userObj?.nim || '2305001001',
+        email: userObj?.email || email,
+      })
+    );
+  };
+
+  if (isAuthenticated && role === USER_ROLES.LABORAN) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (isAuthenticated && role === USER_ROLES.MAHASISWA) {
+    return <Navigate to="/mahasiswa/dashboard" replace />;
+  }
+
   const handleStudentLogin = () => {
-    // 1. Ubah state Zustand secara langsung ke Role Mahasiswa
     useAuthStore.setState({
       isAuthenticated: true,
       role: USER_ROLES.MAHASISWA || 'MAHASISWA',
@@ -25,27 +45,13 @@ export function Login() {
         role: USER_ROLES.MAHASISWA || 'MAHASISWA',
       },
     });
-
-    // 2. Simpan Sesi Mahasiswa di LocalStorage
-    localStorage.setItem('student_token', 'mock-student-token-123');
-    localStorage.setItem(
-      'student_user',
-      JSON.stringify({
-        name: 'Ariel Fadly Purba',
-        nim: '2305001001',
-        email: email,
-      })
-    );
-
-    // 3. Pindah langsung ke Dashboard Mahasiswa
+    saveStudentSession({ name: 'Ariel Fadly Purba', nim: '2305001001' });
     navigate('/mahasiswa/dashboard', { replace: true });
   };
 
-  // FUNGSI LOGIN LABORAN (ADMIN MAHESA)
   const handleLaboranLogin = async () => {
     localStorage.removeItem('student_token');
     localStorage.removeItem('student_user');
-
     if (login) {
       await login({ email, password, role: USER_ROLES.LABORAN });
     } else {
@@ -55,11 +61,10 @@ export function Login() {
         user: { name: 'Laboran Admin', role: USER_ROLES.LABORAN },
       });
     }
-
     navigate('/admin/dashboard', { replace: true });
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     handleStudentLogin();
   };
@@ -67,10 +72,8 @@ export function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 font-sans">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        
-        {/* Header Logo */}
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/30">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-900 text-white shadow-md shadow-blue-900/30">
             <FlaskConical className="h-6 w-6" />
           </div>
           <div>
@@ -102,7 +105,7 @@ export function Login() {
               onChange={(event) => setEmail(event.target.value)}
               required
               placeholder="2305001001 / mahasiswa@undiksha.ac.id"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
@@ -119,14 +122,14 @@ export function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 shadow-md shadow-blue-600/20 disabled:opacity-50"
+            className="w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-950 shadow-md shadow-blue-900/20 disabled:opacity-50"
           >
             {isLoading ? 'Memproses...' : 'Masuk Mahasiswa'}
           </button>
@@ -140,9 +143,9 @@ export function Login() {
             <button
               type="button"
               onClick={handleStudentLogin}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100"
             >
-              <User className="h-4 w-4 text-blue-600" />
+              <User className="h-4 w-4 text-blue-900" />
               Masuk Mahasiswa
             </button>
 
@@ -156,7 +159,6 @@ export function Login() {
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

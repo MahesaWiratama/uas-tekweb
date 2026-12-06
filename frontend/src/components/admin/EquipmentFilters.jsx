@@ -1,5 +1,14 @@
 import { Search } from 'lucide-react';
 
+const SEARCH_INPUT_CLASS = [
+  'w-full rounded-xl border border-slate-300 py-2 pr-3.5 pl-10',
+  'text-sm outline-none focus:border-indigo-500',
+].join(' ');
+const SELECT_CLASS = [
+  'rounded-xl border border-slate-300 bg-white px-3.5 py-2',
+  'text-sm outline-none focus:border-indigo-500 sm:w-64',
+].join(' ');
+
 export function EquipmentFilters({
   searchQuery,
   selectedCategoryId,
@@ -16,14 +25,14 @@ export function EquipmentFilters({
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Cari nama alat atau kode unit..."
-          className="w-full rounded-xl border border-slate-300 py-2 pr-3.5 pl-10 text-sm outline-none focus:border-indigo-500"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
 
       <select
         value={selectedCategoryId}
         onChange={(event) => onCategoryChange(event.target.value)}
-        className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-indigo-500 sm:w-64"
+        className={SELECT_CLASS}
       >
         <option value="all">Semua Kategori</option>
         {categories.map((category) => (

@@ -23,7 +23,7 @@ class ApiCoreTest extends TestCase
         $this->assertDatabaseCount('equipments', 10);
     }
 
-    public function test_auth_register_login_me_and_logout_flow(): void
+    public function test_auth_register_login_me_profile_and_logout_flow(): void
     {
         $registerResponse = $this->postJson('/api/register', [
             'nim_nip' => '2315091999',
@@ -35,8 +35,9 @@ class ApiCoreTest extends TestCase
 
         $registerResponse->assertCreated()
             ->assertJsonPath('success', true)
+            ->assertJsonPath('user.role', 'mahasiswa')
             ->assertJsonPath('data.user.role', 'mahasiswa')
-            ->assertJsonStructure(['data' => ['user', 'access_token', 'token_type']]);
+            ->assertJsonStructure(['token', 'token_type', 'user', 'data' => ['user', 'token', 'access_token', 'token_type']]);
 
         $loginResponse = $this->postJson('/api/login', [
             'email' => 'baru@undiksha.ac.id',
@@ -46,7 +47,7 @@ class ApiCoreTest extends TestCase
         $loginResponse->assertOk()
             ->assertJsonPath('success', true);
 
-        $token = $loginResponse->json('data.access_token');
+        $token = $loginResponse->json('token');
 
         $this->withToken($token)
             ->getJson('/api/me')
@@ -54,23 +55,40 @@ class ApiCoreTest extends TestCase
             ->assertJsonPath('data.email', 'baru@undiksha.ac.id');
 
         $this->withToken($token)
+            ->getJson('/api/profile')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'baru@undiksha.ac.id');
+
+        $this->withToken($token)
             ->postJson('/api/logout')
             ->assertOk()
             ->assertJsonPath('success', true);
     }
 
-    public function test_role_authorization_and_equipment_crud(): void
+    public function test_role_authorization_equipment_crud_pagination_and_nested_category_route(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
         $laboran = User::where('role', 'laboran')->firstOrFail();
-        $category = Category::firstOrFail();
+        $category = Category::where('name', 'Lab Jaringan')->firstOrFail();
 
-        // Public catalog & search
-        $this->getJson('/api/equipments?search=Crimping')
+        // Public catalog with pagination & keyword/search filter
+        $this->getJson('/api/equipments?page=1&limit=4')
+            ->assertOk()
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('meta.per_page', 4)
+            ->assertJsonPath('meta.total', 10)
+            ->assertJsonStructure(['data' => [['id', 'code_unit', 'unit_code', 'photo_url', 'borrowed_count', 'category']], 'links', 'meta']);
+
+        $this->getJson('/api/equipments?keyword=Crimping')
             ->assertOk()
             ->assertJsonCount(1, 'data');
+
+        // Nested category equipments route
+        $this->getJson("/api/categories/{$category->id}/equipments")
+            ->assertOk()
+            ->assertJsonCount(4, 'data');
 
         // Mahasiswa forbidden from creating equipment
         $this->actingAs($mahasiswa, 'sanctum')
@@ -82,18 +100,22 @@ class ApiCoreTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Laboran can create, update, and delete equipment
+        // Laboran can create (supports unit_code alias), update, and delete equipment
         $createResponse = $this->actingAs($laboran, 'sanctum')
             ->postJson('/api/equipments', [
                 'category_id' => $category->id,
-                'code_unit' => 'TEST-001',
+                'unit_code' => 'TEST-001',
                 'name' => 'Alat Uji',
                 'stock' => 5,
                 'condition' => 'baik',
+                'photo_path' => 'equipments/test.jpg',
             ]);
 
         $createResponse->assertCreated()
-            ->assertJsonPath('data.code_unit', 'TEST-001');
+            ->assertJsonPath('data.code_unit', 'TEST-001')
+            ->assertJsonPath('data.unit_code', 'TEST-001');
+
+        $this->assertStringContainsString('/storage/equipments/test.jpg', $createResponse->json('data.photo_url'));
 
         $equipmentId = $createResponse->json('data.id');
 
@@ -109,7 +131,7 @@ class ApiCoreTest extends TestCase
             ->assertOk();
     }
 
-    public function test_borrowing_workflow_and_stock_updates(): void
+    public function test_borrowing_workflow_stock_updates_and_rejection_reason(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -118,18 +140,20 @@ class ApiCoreTest extends TestCase
         $equipment = Equipment::where('code_unit', 'JAR-001')->firstOrFail();
         $initialStock = $equipment->stock;
 
-        // Mahasiswa submits borrowing request
+        // Mahasiswa submits borrowing request using purpose alias
         $borrowResponse = $this->actingAs($mahasiswa, 'sanctum')
             ->postJson('/api/borrowings', [
                 'equipment_id' => $equipment->id,
                 'quantity' => 2,
                 'borrow_date' => now()->toDateString(),
                 'return_date' => now()->addDays(2)->toDateString(),
-                'notes' => 'Praktikum Jaringan Modul 1',
+                'purpose' => 'Praktikum Jaringan Modul 1',
             ]);
 
         $borrowResponse->assertCreated()
-            ->assertJsonPath('data.status', 'pending');
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.purpose', 'Praktikum Jaringan Modul 1')
+            ->assertJsonPath('data.borrower.email', $mahasiswa->email);
 
         $borrowingId = $borrowResponse->json('data.id');
 
@@ -144,13 +168,17 @@ class ApiCoreTest extends TestCase
             ->patchJson("/api/borrowings/{$borrowingId}/status", ['status' => 'approved'])
             ->assertForbidden();
 
-        // Laboran approves borrowing -> stock decreases by 2
+        // Laboran approves borrowing -> stock decreases by 2 & borrowed_count becomes 2
         $this->actingAs($laboran, 'sanctum')
             ->patchJson("/api/borrowings/{$borrowingId}/status", ['status' => 'approved'])
             ->assertOk()
             ->assertJsonPath('data.status', 'approved');
 
         $this->assertEquals($initialStock - 2, $equipment->fresh()->stock);
+
+        $this->getJson("/api/equipments/{$equipment->id}")
+            ->assertOk()
+            ->assertJsonPath('data.borrowed_count', 2);
 
         // Laboran marks returned -> stock restored
         $this->actingAs($laboran, 'sanctum')
@@ -159,6 +187,24 @@ class ApiCoreTest extends TestCase
             ->assertJsonPath('data.status', 'returned');
 
         $this->assertEquals($initialStock, $equipment->fresh()->stock);
+
+        // Second request rejected with rejection_reason
+        $secondBorrow = $this->actingAs($mahasiswa, 'sanctum')
+            ->postJson('/api/borrowings', [
+                'equipment_id' => $equipment->id,
+                'quantity' => 1,
+                'borrow_date' => now()->toDateString(),
+                'return_date' => now()->addDays(1)->toDateString(),
+            ])->assertCreated();
+
+        $this->actingAs($laboran, 'sanctum')
+            ->patchJson("/api/borrowings/{$secondBorrow->json('data.id')}/status", [
+                'status' => 'rejected',
+                'rejection_reason' => 'Surat izin belum dilampirkan.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'rejected')
+            ->assertJsonPath('data.rejection_reason', 'Surat izin belum dilampirkan.');
 
         // Laboran checks dashboard stats
         $this->actingAs($laboran, 'sanctum')

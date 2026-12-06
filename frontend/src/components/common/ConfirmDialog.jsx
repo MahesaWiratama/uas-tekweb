@@ -5,6 +5,11 @@ const VARIANT_CLASSES = {
   primary: 'bg-indigo-600 hover:bg-indigo-700 text-white',
 };
 
+const CANCEL_BTN_CLASS = [
+  'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium',
+  'text-slate-700 transition hover:bg-slate-50 disabled:opacity-50',
+].join(' ');
+
 export function ConfirmDialog({
   isOpen,
   title = 'Konfirmasi Tindakan',
@@ -52,7 +57,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className={CANCEL_BTN_CLASS}
           >
             {cancelLabel}
           </button>

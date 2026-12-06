@@ -34,8 +34,12 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Registrasi berhasil.',
+            'user' => $user,
+            'token' => $token,
+            'token_type' => 'Bearer',
             'data' => [
                 'user' => $user,
+                'token' => $token,
                 'access_token' => $token,
                 'token_type' => 'Bearer',
             ],
@@ -63,8 +67,12 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Login berhasil.',
+            'user' => $user,
+            'token' => $token,
+            'token_type' => 'Bearer',
             'data' => [
                 'user' => $user,
+                'token' => $token,
                 'access_token' => $token,
                 'token_type' => 'Bearer',
             ],
@@ -85,7 +93,13 @@ class AuthController extends Controller
     {
         return response()->json([
             'success' => true,
+            'user' => $request->user(),
             'data' => $request->user(),
         ]);
+    }
+
+    public function profile(Request $request): JsonResponse
+    {
+        return $this->me($request);
     }
 }

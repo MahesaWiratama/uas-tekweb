@@ -41,12 +41,8 @@ export function Toast() {
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${style.iconColor}`} />
             <div className="min-w-0 flex-1">
-              {toast.title ? (
-                <p className="text-sm font-semibold">{toast.title}</p>
-              ) : null}
-              {toast.message ? (
-                <p className="mt-0.5 text-sm opacity-90">{toast.message}</p>
-              ) : null}
+              {toast.title ? <p className="text-sm font-semibold">{toast.title}</p> : null}
+              {toast.message ? <p className="mt-0.5 text-sm opacity-90">{toast.message}</p> : null}
             </div>
             <button
               type="button"
