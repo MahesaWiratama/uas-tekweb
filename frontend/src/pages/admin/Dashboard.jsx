@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
-import { Clock, Package, Wrench } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Clock, Package, Sparkles, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AIRecommenderModal } from '../../components/admin/AIRecommenderModal';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -16,6 +17,7 @@ export function Dashboard() {
   const fetchEquipments = useEquipmentStore((state) => state.fetchEquipments);
   const borrowings = useBorrowStore((state) => state.borrowings);
   const fetchBorrowings = useBorrowStore((state) => state.fetchBorrowings);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     await Promise.all([fetchEquipments(), fetchBorrowings()]);
@@ -31,7 +33,6 @@ export function Dashboard() {
   const pendingCount = borrowings.filter(
     (item) => item.status === BORROWING_STATUSES.PENDING,
   ).length;
-
   const recentBorrowings = borrowings.slice(0, 5);
 
   const summaryCards = [
@@ -57,13 +58,24 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Dashboard Laboran
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Ringkasan inventaris alat laboratorium dan pengajuan peminjaman terbaru.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Dashboard Laboran
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Ringkasan inventaris alat laboratorium dan pengajuan peminjaman terbaru.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsAiModalOpen(true)}
+          className="inline-flex items-center gap-2 self-start rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+        >
+          <Sparkles className="h-4 w-4" />
+          Rekomendasi AI
+        </button>
       </div>
 
       {error ? (
@@ -115,7 +127,7 @@ export function Dashboard() {
                 to="/admin/approvals"
                 className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
               >
-                Lihat semua
+                Kelola semua approval
               </Link>
             </div>
 
@@ -162,6 +174,10 @@ export function Dashboard() {
           </section>
         </>
       )}
+
+      {isAiModalOpen ? (
+        <AIRecommenderModal onClose={() => setIsAiModalOpen(false)} />
+      ) : null}
     </div>
   );
 }

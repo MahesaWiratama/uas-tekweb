@@ -1,0 +1,119 @@
+import { Check, Eye, RotateCcw, X } from 'lucide-react';
+import { BORROWING_STATUSES } from '../../constants/apiEndpoints';
+import { formatDate } from '../../utils/formatDate';
+import { StatusBadge } from './StatusBadge';
+
+export function ApprovalTable({
+  borrowings,
+  isSubmitting = false,
+  onPreviewPermit,
+  onApprove,
+  onReject,
+  onMarkReturned,
+}) {
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th className="px-4 py-3">Peminjam</th>
+            <th className="px-4 py-3">Alat</th>
+            <th className="px-4 py-3">Jadwal Pinjam</th>
+            <th className="px-4 py-3">Berkas</th>
+            <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {borrowings.map((borrowing) => {
+            const isPending = borrowing.status === BORROWING_STATUSES.PENDING;
+            const isApproved = borrowing.status === BORROWING_STATUSES.APPROVED;
+
+            return (
+              <tr key={borrowing.id} className="hover:bg-slate-50/70">
+                <td className="px-4 py-3">
+                  <p className="font-medium text-slate-900">
+                    {borrowing.borrower?.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {borrowing.borrower?.nim}
+                  </p>
+                </td>
+                <td className="px-4 py-3">
+                  <p className="font-medium text-slate-800">
+                    {borrowing.equipment?.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {borrowing.equipment?.unit_code} • {borrowing.quantity} unit
+                  </p>
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-600">
+                  <p>{formatDate(borrowing.borrow_date)}</p>
+                  <p className="text-slate-400">
+                    s/d {formatDate(borrowing.return_date)}
+                  </p>
+                </td>
+                <td className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => onPreviewPermit(borrowing)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-indigo-600" />
+                    Lihat Berkas
+                  </button>
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={borrowing.status} />
+                  {borrowing.rejection_reason ? (
+                    <p className="mt-1 max-w-xs text-xs text-rose-600">
+                      Alasan: {borrowing.rejection_reason}
+                    </p>
+                  ) : null}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex justify-end gap-2">
+                    {isPending ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => onApprove(borrowing)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Setujui
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => onReject(borrowing)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Tolak
+                        </button>
+                      </>
+                    ) : isApproved && typeof onMarkReturned === 'function' ? (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => onMarkReturned(borrowing)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-100 disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Tandai Kembali
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-400">Selesai</span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
