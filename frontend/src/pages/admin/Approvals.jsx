@@ -5,6 +5,7 @@ import { RejectReasonModal } from '../../components/admin/RejectReasonModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
+import { PageHeader } from '../../components/common/PageHeader';
 import { SkeletonTable } from '../../components/common/Skeleton';
 import { BORROWING_STATUSES } from '../../constants/apiEndpoints';
 import { useFetch } from '../../hooks/useFetch';
@@ -26,9 +27,7 @@ export function Approvals() {
   const isSubmitting = useBorrowStore((state) => state.isSubmitting);
   const setStatusFilter = useBorrowStore((state) => state.setStatusFilter);
   const fetchBorrowings = useBorrowStore((state) => state.fetchBorrowings);
-  const updateBorrowingStatus = useBorrowStore(
-    (state) => state.updateBorrowingStatus,
-  );
+  const updateBorrowingStatus = useBorrowStore((state) => state.updateBorrowingStatus);
   const showToast = useToastStore((state) => state.showToast);
 
   const [previewingBorrowing, setPreviewingBorrowing] = useState(null);
@@ -49,9 +48,7 @@ export function Approvals() {
   }, [borrowings, statusFilter]);
 
   const handleConfirmApprove = async () => {
-    if (!approvingBorrowing) {
-      return;
-    }
+    if (!approvingBorrowing) return;
     try {
       await updateBorrowingStatus(approvingBorrowing.id, {
         status: BORROWING_STATUSES.APPROVED,
@@ -72,9 +69,7 @@ export function Approvals() {
   };
 
   const handleConfirmReject = async (reason) => {
-    if (!rejectingBorrowing) {
-      return;
-    }
+    if (!rejectingBorrowing) return;
     try {
       await updateBorrowingStatus(rejectingBorrowing.id, {
         status: BORROWING_STATUSES.REJECTED,
@@ -114,16 +109,17 @@ export function Approvals() {
     }
   };
 
+  const approveMessage = [
+    `Setujui peminjaman ${approvingBorrowing?.equipment?.name || ''}`,
+    `oleh ${approvingBorrowing?.borrower?.name || ''}?`,
+  ].join(' ');
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Approval Peminjaman
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Periksa surat izin atau KTM peminjam sebelum menyetujui atau menolak pengajuan.
-        </p>
-      </div>
+      <PageHeader
+        title="Approval Peminjaman"
+        description="Periksa surat izin atau KTM peminjam sebelum menyetujui atau menolak pengajuan."
+      />
 
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((filter) => {
@@ -177,7 +173,7 @@ export function Approvals() {
         isOpen={Boolean(approvingBorrowing)}
         variant="primary"
         title="Setujui Pengajuan Peminjaman?"
-        message={`Setujui peminjaman ${approvingBorrowing?.equipment?.name || ''} oleh ${approvingBorrowing?.borrower?.name || ''}?`}
+        message={approveMessage}
         confirmLabel="Setujui Peminjaman"
         isLoading={isSubmitting}
         onConfirm={handleConfirmApprove}

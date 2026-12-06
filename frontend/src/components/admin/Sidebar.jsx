@@ -1,11 +1,4 @@
-import {
-  ClipboardCheck,
-  FlaskConical,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  X,
-} from 'lucide-react';
+import { ClipboardCheck, FlaskConical, LayoutDashboard, LogOut, Package, X } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 
@@ -27,6 +20,16 @@ const ADMIN_NAV_ITEMS = [
   },
 ];
 
+const ASIDE_BASE_CLASS = [
+  'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200',
+  'bg-white transition-transform duration-200 lg:static lg:translate-x-0',
+].join(' ');
+const LOGOUT_BTN_CLASS = [
+  'flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200',
+  'px-3 py-2 text-sm font-medium text-slate-700 transition',
+  'hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700',
+].join(' ');
+
 export function Sidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -47,20 +50,14 @@ export function Sidebar({ isOpen = false, onClose }) {
         />
       ) : null}
 
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
+      <aside className={`${ASIDE_BASE_CLASS} ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
               <FlaskConical className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold tracking-tight text-slate-900">
-                LabFlow Admin
-              </p>
+              <p className="text-sm font-bold tracking-tight text-slate-900">LabFlow Admin</p>
               <p className="text-xs text-slate-500">Panel Laboran</p>
             </div>
           </div>
@@ -108,11 +105,7 @@ export function Sidebar({ isOpen = false, onClose }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700"
-          >
+          <button type="button" onClick={handleLogout} className={LOGOUT_BTN_CLASS}>
             <LogOut className="h-4 w-4" />
             <span>Keluar</span>
           </button>
