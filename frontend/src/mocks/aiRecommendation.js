@@ -25,8 +25,7 @@ export const MOCK_AI_RECOMMENDATIONS = {
 };
 
 const IOT_RECOMMENDATION = {
-  notes:
-    'Disarankan 1 unit mikrokontroler per 2 mahasiswa serta perlengkapan K3 dasar.',
+  notes: 'Disarankan 1 unit mikrokontroler per 2 mahasiswa serta perlengkapan K3 dasar.',
   items: [
     {
       equipment_name: 'ESP32 DevKit V1',

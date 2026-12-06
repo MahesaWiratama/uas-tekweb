@@ -12,9 +12,8 @@ const resolveMockUser = ({ email, role }) => {
   }
   const normalizedEmail = (email || '').trim().toLowerCase();
   return (
-    Object.values(MOCK_USERS).find(
-      (account) => account.email.toLowerCase() === normalizedEmail,
-    ) || MOCK_USERS.laboran
+    Object.values(MOCK_USERS).find((account) => account.email.toLowerCase() === normalizedEmail) ||
+    MOCK_USERS.laboran
   );
 };
 
