@@ -1,10 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FileUp, Calendar, Package, Send, Sparkles } from 'lucide-react';
+import { FileUp, Calendar, Package, Send, Sparkles, Lock, LogIn } from 'lucide-react';
 import { dummyEquipments } from '../data/equipments';
 
 export default function BorrowForm() {
-  const [selectedEquipment, setSelectedEquipment] = useState(dummyEquipments[0].id);
+  const navigate = useNavigate();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  // Pengecekan Status Login Mahasiswa via LocalStorage
+  useEffect(() => {
+    const token = localStorage.getItem('student_token');
+    if (token) {
+      setIsLoggedIn(true);
+    }
+  }, []);
+
+  const [selectedEquipment, setSelectedEquipment] = useState(dummyEquipments[0]?.id || '');
   const [quantity, setQuantity] = useState(1);
   const [borrowDate, setBorrowDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
@@ -13,9 +25,39 @@ export default function BorrowForm() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    alert('Form peminjaman berhasil dikirim! (Nanti dihubungkan ke Backend Oomen/Nanda)');
+    alert('Form peminjaman berhasil dikirim! Silakan cek status pengajuanmu secara berkala.');
+    navigate('/my-loans');
   };
 
+  // TAMPILAN JIKA MAHASISWA BELUM LOGIN
+  if (!isLoggedIn) {
+    return (
+      <>
+        <Helmet>
+          <title>Form Pengajuan Peminjaman Alat — LabLend Undiksha</title>
+        </Helmet>
+        <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+          <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-sm">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <Lock className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-extrabold text-slate-900 mb-3">Login Mahasiswa Diperlukan</h2>
+            <p className="text-slate-500 text-sm leading-relaxed mb-8">
+              Untuk mengajukan peminjaman peralatan laboratorium praktikum, kamu wajib masuk menggunakan akun NIM Mahasiswa terlebih dahulu.
+            </p>
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-blue-600/20 transition text-sm"
+            >
+              <LogIn className="w-4 h-4" /> Masuk Akun Mahasiswa
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // TAMPILAN JIKA MAHASISWA SUDAH LOGIN (FORMULIR PEMINJAMAN)
   return (
     <>
       <Helmet>
