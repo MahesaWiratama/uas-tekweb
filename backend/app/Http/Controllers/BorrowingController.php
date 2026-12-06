@@ -2,26 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\BorrowingResource;
 use App\Models\Borrowing;
 use App\Models\Category;
 use App\Models\Equipment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class BorrowingController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $query = Borrowing::with(['user', 'equipment.category']);
 
-        if ($request->filled('status')) {
+        if ($request->filled('status') && $request->string('status')->toString() !== 'all') {
             $query->where('status', $request->string('status')->toString());
         }
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->trim();
+        $search = $request->filled('search')
+            ? $request->string('search')->trim()->toString()
+            : ($request->filled('keyword') ? $request->string('keyword')->trim()->toString() : null);
+
+        if ($search !== null && $search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('user', function ($uq) use ($search) {
                     $uq->where('name', 'like', "%{$search}%")
@@ -33,28 +38,33 @@ class BorrowingController extends Controller
             });
         }
 
-        $borrowings = $query->latest()->get();
+        $query->latest();
 
-        return response()->json([
+        if ($request->boolean('all')) {
+            $borrowings = $query->get();
+        } else {
+            $limit = max(1, min((int) $request->input('limit', $request->input('per_page', 10)), 100));
+            $borrowings = $query->paginate($limit);
+        }
+
+        return BorrowingResource::collection($borrowings)->additional([
             'success' => true,
-            'data' => $borrowings,
         ]);
     }
 
-    public function myBorrowings(Request $request): JsonResponse
+    public function myBorrowings(Request $request): AnonymousResourceCollection
     {
-        $borrowings = Borrowing::with(['equipment.category'])
+        $borrowings = Borrowing::with(['user', 'equipment.category'])
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get();
 
-        return response()->json([
+        return BorrowingResource::collection($borrowings)->additional([
             'success' => true,
-            'data' => $borrowings,
         ]);
     }
 
-    public function show(Request $request, Borrowing $borrowing): JsonResponse
+    public function show(Request $request, Borrowing $borrowing): JsonResponse|BorrowingResource
     {
         $user = $request->user();
 
@@ -67,14 +77,17 @@ class BorrowingController extends Controller
 
         $borrowing->load(['user', 'equipment.category']);
 
-        return response()->json([
+        return (new BorrowingResource($borrowing))->additional([
             'success' => true,
-            'data' => $borrowing,
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->filled('notes') && $request->filled('purpose')) {
+            $request->merge(['notes' => $request->input('purpose')]);
+        }
+
         $validated = $request->validate([
             'equipment_id' => ['required', 'integer', 'exists:equipments,id'],
             'quantity' => ['sometimes', 'integer', 'min:1'],
@@ -107,15 +120,21 @@ class BorrowingController extends Controller
 
         $borrowing->load(['user', 'equipment.category']);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pengajuan peminjaman berhasil dikirim dan menunggu verifikasi laboran.',
-            'data' => $borrowing,
-        ], Response::HTTP_CREATED);
+        return (new BorrowingResource($borrowing))
+            ->additional([
+                'success' => true,
+                'message' => 'Pengajuan peminjaman berhasil dikirim dan menunggu verifikasi laboran.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function updateStatus(Request $request, Borrowing $borrowing): JsonResponse
+    public function updateStatus(Request $request, Borrowing $borrowing): JsonResponse|BorrowingResource
     {
+        if (! $request->filled('notes') && $request->filled('rejection_reason')) {
+            $request->merge(['notes' => $request->input('rejection_reason')]);
+        }
+
         $validated = $request->validate([
             'status' => ['required', 'in:approved,rejected,returned'],
             'notes' => ['nullable', 'string'],
@@ -188,10 +207,9 @@ class BorrowingController extends Controller
             ], $result['code']);
         }
 
-        return response()->json([
+        return (new BorrowingResource($result['borrowing']))->additional([
             'success' => true,
             'message' => "Status peminjaman berhasil diperbarui menjadi '{$newStatus}'.",
-            'data' => $result['borrowing'],
         ]);
     }
 
