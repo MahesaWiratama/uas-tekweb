@@ -1,0 +1,43 @@
+import { ImagePlus } from 'lucide-react';
+
+export function EquipmentPhotoInput({
+  previewUrl,
+  fileName,
+  onPhotoChange,
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+        Foto Alat (JPG/PNG/WEBP, maks. 2 MB)
+      </label>
+      <div className="flex items-center gap-4">
+        {previewUrl ? (
+          <img
+            src={previewUrl}
+            alt="Preview foto alat"
+            className="h-20 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
+          />
+        ) : (
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+            <ImagePlus className="h-6 w-6" />
+          </div>
+        )}
+
+        <label className="flex flex-1 cursor-pointer flex-col rounded-xl border border-dashed border-slate-300 px-4 py-3 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40">
+          <span className="text-xs font-semibold text-indigo-600">
+            {previewUrl ? 'Ganti Foto Alat' : 'Pilih Foto Alat'}
+          </span>
+          <span className="mt-0.5 text-xs text-slate-500">
+            {fileName || 'Klik untuk unggah gambar'}
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={onPhotoChange}
+            className="hidden"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
