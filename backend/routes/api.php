@@ -13,6 +13,7 @@ Route::post('/login', [AuthController::class, 'login']);
 // Public Catalog & Category Routes
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}', [CategoryController::class, 'show']);
+Route::get('/categories/{category}/equipments', [CategoryController::class, 'equipments']);
 Route::get('/equipments', [EquipmentController::class, 'index']);
 Route::get('/equipments/{equipment}', [EquipmentController::class, 'show']);
 
@@ -20,6 +21,7 @@ Route::get('/equipments/{equipment}', [EquipmentController::class, 'show']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/profile', [AuthController::class, 'profile']);
 
     // Borrowing Core (User)
     Route::get('/borrowings/my', [BorrowingController::class, 'myBorrowings']);

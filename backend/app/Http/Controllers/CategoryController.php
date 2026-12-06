@@ -2,33 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\CategoryResource;
+use App\Http\Resources\EquipmentResource;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class CategoryController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(): AnonymousResourceCollection
     {
         $categories = Category::withCount('equipments')
             ->orderBy('name')
             ->get();
 
-        return response()->json([
+        return CategoryResource::collection($categories)->additional([
             'success' => true,
-            'data' => $categories,
         ]);
     }
 
-    public function show(Category $category): JsonResponse
+    public function show(Category $category): CategoryResource
     {
+        $category->loadCount('equipments');
         $category->load('equipments');
 
-        return response()->json([
+        return (new CategoryResource($category))->additional([
             'success' => true,
-            'data' => $category,
+        ]);
+    }
+
+    public function equipments(Request $request, Category $category): AnonymousResourceCollection
+    {
+        $limit = max(1, min((int) $request->input('limit', $request->input('per_page', 10)), 100));
+
+        $query = $category->equipments()
+            ->with('category')
+            ->withSum(['borrowings as borrowed_count' => fn ($q) => $q->where('status', 'approved')], 'quantity')
+            ->orderBy('name');
+
+        $equipments = $request->boolean('all')
+            ? $query->get()
+            : $query->paginate($limit);
+
+        return EquipmentResource::collection($equipments)->additional([
+            'success' => true,
         ]);
     }
 
@@ -42,14 +62,16 @@ class CategoryController extends Controller
 
         $category = Category::create($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Kategori laboratorium berhasil ditambahkan.',
-            'data' => $category,
-        ], Response::HTTP_CREATED);
+        return (new CategoryResource($category))
+            ->additional([
+                'success' => true,
+                'message' => 'Kategori laboratorium berhasil ditambahkan.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function update(Request $request, Category $category): JsonResponse
+    public function update(Request $request, Category $category): CategoryResource
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('categories', 'name')->ignore($category->id)],
@@ -59,10 +81,9 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
-        return response()->json([
+        return (new CategoryResource($category))->additional([
             'success' => true,
             'message' => 'Kategori laboratorium berhasil diperbarui.',
-            'data' => $category,
         ]);
     }
 

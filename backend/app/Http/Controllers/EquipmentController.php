@@ -2,20 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\EquipmentResource;
 use App\Models\Equipment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class EquipmentController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Equipment::with('category');
+        $query = Equipment::with('category')
+            ->withSum(['borrowings as borrowed_count' => fn ($q) => $q->where('status', 'approved')], 'quantity');
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->trim();
+        $search = $request->filled('search')
+            ? $request->string('search')->trim()->toString()
+            : ($request->filled('keyword') ? $request->string('keyword')->trim()->toString() : null);
+
+        if ($search !== null && $search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('code_unit', 'like', "%{$search}%")
@@ -35,26 +41,36 @@ class EquipmentController extends Controller
             $query->where('stock', '>', 0);
         }
 
-        $equipments = $query->orderBy('name')->get();
+        $query->orderBy('name');
 
-        return response()->json([
+        if ($request->boolean('all')) {
+            $equipments = $query->get();
+        } else {
+            $limit = max(1, min((int) $request->input('limit', $request->input('per_page', 10)), 100));
+            $equipments = $query->paginate($limit);
+        }
+
+        return EquipmentResource::collection($equipments)->additional([
             'success' => true,
-            'data' => $equipments,
         ]);
     }
 
-    public function show(Equipment $equipment): JsonResponse
+    public function show(Equipment $equipment): EquipmentResource
     {
         $equipment->load('category');
+        $equipment->loadSum(['borrowings as borrowed_count' => fn ($q) => $q->where('status', 'approved')], 'quantity');
 
-        return response()->json([
+        return (new EquipmentResource($equipment))->additional([
             'success' => true,
-            'data' => $equipment,
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->filled('code_unit') && $request->filled('unit_code')) {
+            $request->merge(['code_unit' => $request->input('unit_code')]);
+        }
+
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'code_unit' => ['required', 'string', 'max:50', 'unique:equipments,code_unit'],
@@ -68,15 +84,21 @@ class EquipmentController extends Controller
         $equipment = Equipment::create($validated);
         $equipment->load('category');
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Alat laboratorium berhasil ditambahkan.',
-            'data' => $equipment,
-        ], Response::HTTP_CREATED);
+        return (new EquipmentResource($equipment))
+            ->additional([
+                'success' => true,
+                'message' => 'Alat laboratorium berhasil ditambahkan.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function update(Request $request, Equipment $equipment): JsonResponse
+    public function update(Request $request, Equipment $equipment): EquipmentResource
     {
+        if (! $request->filled('code_unit') && $request->filled('unit_code')) {
+            $request->merge(['code_unit' => $request->input('unit_code')]);
+        }
+
         $validated = $request->validate([
             'category_id' => ['sometimes', 'required', 'integer', 'exists:categories,id'],
             'code_unit' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('equipments', 'code_unit')->ignore($equipment->id)],
@@ -89,11 +111,11 @@ class EquipmentController extends Controller
 
         $equipment->update($validated);
         $equipment->load('category');
+        $equipment->loadSum(['borrowings as borrowed_count' => fn ($q) => $q->where('status', 'approved')], 'quantity');
 
-        return response()->json([
+        return (new EquipmentResource($equipment))->additional([
             'success' => true,
             'message' => 'Data alat laboratorium berhasil diperbarui.',
-            'data' => $equipment,
         ]);
     }
 
