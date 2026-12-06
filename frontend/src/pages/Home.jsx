@@ -22,13 +22,13 @@ export default function Home() {
       </Helmet>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Banner Hero */}
-        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-2xl p-8 mb-10 text-white shadow-xl">
-          <h1 className="text-3xl sm:text-4xl font-extrabold mb-3">
+        {/* Banner Hero Dark */}
+        <div className="bg-slate-900 rounded-2xl p-8 sm:p-10 mb-8 text-white shadow-lg border border-slate-800">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Sistem Peminjaman Alat Laboratorium
           </h1>
-          <p className="text-blue-200 max-w-2xl text-sm sm:text-base">
-            Cari peralatan praktikum sesuai modul perkuliahanmu. Gunakan rekomendasi AI atau jelajahi katalog di bawah ini.
+          <p className="text-slate-300 max-w-2xl text-sm sm:text-base leading-relaxed">
+            Cari dan ajukan peminjaman peralatan praktikum sesuai modul perkuliahanmu secara langsung melalui katalog di bawah ini.
           </p>
         </div>
 
