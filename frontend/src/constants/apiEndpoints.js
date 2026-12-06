@@ -1,4 +1,4 @@
-export const USE_MOCK = true;
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -8,6 +8,7 @@ export const AI_TIMEOUT_MS = 30000;
 export const AUTH_ENDPOINTS = {
   LOGIN: '/api/login',
   LOGOUT: '/api/logout',
+  ME: '/api/me',
 };
 
 export const EQUIPMENT_ENDPOINTS = {
@@ -22,6 +23,8 @@ export const CATEGORY_ENDPOINTS = {
 export const BORROWING_ENDPOINTS = {
   LIST: '/api/borrowings',
   DETAIL: (id) => `/api/borrowings/${id}`,
+  UPDATE_STATUS: (id) => `/api/borrowings/${id}/status`,
+  STATS: '/api/dashboard/stats',
 };
 
 export const AI_ENDPOINTS = {

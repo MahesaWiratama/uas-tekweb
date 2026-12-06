@@ -1,4 +1,9 @@
-const CONDITION_OPTIONS = ['Baik', 'Perlu Kalibrasi', 'Rusak Ringan'];
+const CONDITION_OPTIONS = [
+  { value: 'baik', label: 'Baik' },
+  { value: 'maintenance', label: 'Maintenance / Kalibrasi' },
+  { value: 'rusak_ringan', label: 'Rusak Ringan' },
+  { value: 'rusak_berat', label: 'Rusak Berat' },
+];
 const INPUT_CLASS = [
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm',
   'outline-none focus:border-indigo-500',
@@ -66,8 +71,8 @@ export function EquipmentFormFields({ formValues, categories, onFieldChange }) {
             className={INPUT_CLASS}
           >
             {CONDITION_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>

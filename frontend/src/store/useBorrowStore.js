@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { USE_MOCK } from '../constants/apiEndpoints';
-import { MOCK_BORROWINGS } from '../mocks/borrowings';
-import { getErrorMessage, simulateDelay } from '../utils/apiHelper';
+import { borrowingService } from '../services/borrowingService';
+import { getErrorMessage } from '../utils/apiHelper';
 
 export const useBorrowStore = create((set, get) => ({
   borrowings: [],
+  stats: null,
   statusFilter: 'all',
   isLoading: false,
   isSubmitting: false,
@@ -17,14 +18,12 @@ export const useBorrowStore = create((set, get) => ({
   fetchBorrowings: async () => {
     set({ isLoading: true, error: null });
     try {
-      if (USE_MOCK) {
-        await simulateDelay();
-        const current = get().borrowings;
-        const nextBorrowings = current.length > 0 ? current : MOCK_BORROWINGS;
-        set({ borrowings: nextBorrowings, isLoading: false });
-        return nextBorrowings;
-      }
-      throw new Error('Service API peminjaman diaktifkan di Tahap 3.');
+      const nextBorrowings =
+        USE_MOCK && get().borrowings.length > 0
+          ? get().borrowings
+          : await borrowingService.getAll();
+      set({ borrowings: nextBorrowings, isLoading: false });
+      return nextBorrowings;
     } catch (err) {
       const message = getErrorMessage(err, 'Gagal memuat daftar peminjaman.');
       set({ isLoading: false, error: message });
@@ -32,26 +31,27 @@ export const useBorrowStore = create((set, get) => ({
     }
   },
 
-  updateBorrowingStatus: async (id, { status, rejection_reason = null }) => {
+  fetchStats: async () => {
+    try {
+      const stats = await borrowingService.getDashboardStats();
+      set({ stats });
+      return stats;
+    } catch {
+      return null;
+    }
+  },
+
+  updateBorrowingStatus: async (id, payload) => {
     set({ isSubmitting: true, error: null });
     try {
-      if (USE_MOCK) {
-        await simulateDelay(200);
-        set((state) => ({
-          borrowings: state.borrowings.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  status,
-                  rejection_reason: status === 'rejected' ? rejection_reason : null,
-                }
-              : item,
-          ),
-          isSubmitting: false,
-        }));
-        return true;
-      }
-      throw new Error('Service API peminjaman diaktifkan di Tahap 3.');
+      const updated = await borrowingService.updateStatus(id, payload);
+      set((state) => ({
+        borrowings: state.borrowings.map((item) =>
+          item.id === id ? { ...item, ...updated } : item,
+        ),
+        isSubmitting: false,
+      }));
+      return updated;
     } catch (err) {
       set({
         isSubmitting: false,

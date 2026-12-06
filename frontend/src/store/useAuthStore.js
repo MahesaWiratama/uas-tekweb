@@ -1,21 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { USE_MOCK } from '../constants/apiEndpoints';
-import { MOCK_USERS } from '../mocks/auth';
 import { configureApiAuth } from '../services/api';
+import { authService } from '../services/authService';
+import { getErrorMessage } from '../utils/apiHelper';
 
 const AUTH_STORAGE_KEY = 'lab-auth-storage';
-
-const resolveMockUser = ({ email, role }) => {
-  if (role && MOCK_USERS[role]) {
-    return MOCK_USERS[role];
-  }
-  const normalizedEmail = (email || '').trim().toLowerCase();
-  return (
-    Object.values(MOCK_USERS).find((account) => account.email.toLowerCase() === normalizedEmail) ||
-    MOCK_USERS.laboran
-  );
-};
 
 export const useAuthStore = create(
   persist(
@@ -30,40 +19,40 @@ export const useAuthStore = create(
       login: async (credentials = {}) => {
         set({ isLoading: true, error: null });
         try {
-          if (USE_MOCK) {
-            const matched = resolveMockUser(credentials);
-            const user = {
-              id: matched.id,
-              name: matched.name,
-              email: matched.email,
-              role: matched.role,
-            };
-            set({
-              user,
-              token: matched.token,
-              role: matched.role,
-              isAuthenticated: true,
-              isLoading: false,
-              error: null,
-            });
-            return { user, token: matched.token };
-          }
-          throw new Error('Autentikasi API aktif di Tahap 3.');
+          const { user, token } = await authService.login(credentials);
+          set({
+            user,
+            token,
+            role: user?.role || null,
+            isAuthenticated: Boolean(token && user),
+            isLoading: false,
+            error: null,
+          });
+          return { user, token };
         } catch (err) {
-          const message = err?.message || 'Login gagal. Periksa kembali akun Anda.';
+          const message = getErrorMessage(
+            err,
+            'Login gagal. Periksa kembali email dan kata sandi Anda.',
+          );
           set({ isLoading: false, error: message });
           throw err;
         }
       },
 
       logout: async () => {
-        set({
-          user: null,
-          token: null,
-          role: null,
-          isAuthenticated: false,
-          error: null,
-        });
+        try {
+          await authService.logout();
+        } catch {
+          // Abaikan error server saat logout agar sesi lokal tetap bersih
+        } finally {
+          set({
+            user: null,
+            token: null,
+            role: null,
+            isAuthenticated: false,
+            error: null,
+          });
+        }
       },
 
       clearAuth: () => {
