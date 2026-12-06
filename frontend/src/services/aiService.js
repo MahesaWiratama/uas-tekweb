@@ -1,8 +1,4 @@
-import {
-  AI_ENDPOINTS,
-  AI_TIMEOUT_MS,
-  USE_MOCK,
-} from '../constants/apiEndpoints';
+import { AI_ENDPOINTS, AI_TIMEOUT_MS, USE_MOCK } from '../constants/apiEndpoints';
 import { getMockAiRecommendation } from '../mocks/aiRecommendation';
 import { simulateDelay } from '../utils/apiHelper';
 import api from './api';

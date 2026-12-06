@@ -4,6 +4,23 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { USER_ROLES } from '../constants/apiEndpoints';
 import { useAuthStore } from '../store/useAuthStore';
 
+const INPUT_CLASS = [
+  'w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm',
+  'outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100',
+].join(' ');
+const SUBMIT_BTN_CLASS = [
+  'w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold',
+  'text-white transition hover:bg-indigo-700 disabled:opacity-50',
+].join(' ');
+const LABORAN_QUICK_BTN_CLASS = [
+  'inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200',
+  'bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100',
+].join(' ');
+const MAHASISWA_QUICK_BTN_CLASS = [
+  'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200',
+  'bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100',
+].join(' ');
+
 export function Login() {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -51,9 +68,7 @@ export function Login() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">Masuk LabFlow</h1>
-            <p className="text-sm text-slate-500">
-              Sistem Peminjaman Alat Laboratorium
-            </p>
+            <p className="text-sm text-slate-500">Sistem Peminjaman Alat Laboratorium</p>
           </div>
         </div>
 
@@ -77,7 +92,7 @@ export function Login() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
 
@@ -94,15 +109,11 @@ export function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          >
+          <button type="submit" disabled={isLoading} className={SUBMIT_BTN_CLASS}>
             {isLoading ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
@@ -115,7 +126,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => handleQuickLogin(USER_ROLES.LABORAN)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              className={LABORAN_QUICK_BTN_CLASS}
             >
               <ShieldCheck className="h-4 w-4" />
               Masuk Laboran
@@ -123,7 +134,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => handleQuickLogin(USER_ROLES.MAHASISWA)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              className={MAHASISWA_QUICK_BTN_CLASS}
             >
               <User className="h-4 w-4" />
               Masuk Mahasiswa

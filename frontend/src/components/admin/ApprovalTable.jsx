@@ -3,6 +3,23 @@ import { BORROWING_STATUSES } from '../../constants/apiEndpoints';
 import { formatDate } from '../../utils/formatDate';
 import { StatusBadge } from './StatusBadge';
 
+const PREVIEW_BTN_CLASS = [
+  'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5',
+  'text-xs font-medium text-slate-700 transition hover:bg-slate-100',
+].join(' ');
+const APPROVE_BTN_CLASS = [
+  'inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5',
+  'text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50',
+].join(' ');
+const REJECT_BTN_CLASS = [
+  'inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5',
+  'text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50',
+].join(' ');
+const RETURN_BTN_CLASS = [
+  'inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5',
+  'text-xs font-medium text-sky-700 transition hover:bg-sky-100 disabled:opacity-50',
+].join(' ');
+
 export function ApprovalTable({
   borrowings,
   isSubmitting = false,
@@ -32,32 +49,24 @@ export function ApprovalTable({
             return (
               <tr key={borrowing.id} className="hover:bg-slate-50/70">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-slate-900">
-                    {borrowing.borrower?.name}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {borrowing.borrower?.nim}
-                  </p>
+                  <p className="font-medium text-slate-900">{borrowing.borrower?.name}</p>
+                  <p className="text-xs text-slate-500">{borrowing.borrower?.nim}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-slate-800">
-                    {borrowing.equipment?.name}
-                  </p>
+                  <p className="font-medium text-slate-800">{borrowing.equipment?.name}</p>
                   <p className="text-xs text-slate-500">
                     {borrowing.equipment?.unit_code} • {borrowing.quantity} unit
                   </p>
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-600">
                   <p>{formatDate(borrowing.borrow_date)}</p>
-                  <p className="text-slate-400">
-                    s/d {formatDate(borrowing.return_date)}
-                  </p>
+                  <p className="text-slate-400">s/d {formatDate(borrowing.return_date)}</p>
                 </td>
                 <td className="px-4 py-3">
                   <button
                     type="button"
                     onClick={() => onPreviewPermit(borrowing)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                    className={PREVIEW_BTN_CLASS}
                   >
                     <Eye className="h-3.5 w-3.5 text-indigo-600" />
                     Lihat Berkas
@@ -79,7 +88,7 @@ export function ApprovalTable({
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => onApprove(borrowing)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                          className={APPROVE_BTN_CLASS}
                         >
                           <Check className="h-3.5 w-3.5" />
                           Setujui
@@ -88,7 +97,7 @@ export function ApprovalTable({
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => onReject(borrowing)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                          className={REJECT_BTN_CLASS}
                         >
                           <X className="h-3.5 w-3.5" />
                           Tolak
@@ -99,7 +108,7 @@ export function ApprovalTable({
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => onMarkReturned(borrowing)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-100 disabled:opacity-50"
+                        className={RETURN_BTN_CLASS}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Tandai Kembali

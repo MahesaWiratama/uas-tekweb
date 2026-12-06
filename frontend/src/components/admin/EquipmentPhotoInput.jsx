@@ -1,10 +1,15 @@
 import { ImagePlus } from 'lucide-react';
 
-export function EquipmentPhotoInput({
-  previewUrl,
-  fileName,
-  onPhotoChange,
-}) {
+const PLACEHOLDER_CLASS = [
+  'flex h-20 w-20 shrink-0 items-center justify-center rounded-xl',
+  'border border-dashed border-slate-300 bg-slate-50 text-slate-400',
+].join(' ');
+const UPLOAD_LABEL_CLASS = [
+  'flex flex-1 cursor-pointer flex-col rounded-xl border border-dashed border-slate-300',
+  'px-4 py-3 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40',
+].join(' ');
+
+export function EquipmentPhotoInput({ previewUrl, fileName, onPhotoChange }) {
   return (
     <div>
       <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -18,12 +23,12 @@ export function EquipmentPhotoInput({
             className="h-20 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
           />
         ) : (
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+          <div className={PLACEHOLDER_CLASS}>
             <ImagePlus className="h-6 w-6" />
           </div>
         )}
 
-        <label className="flex flex-1 cursor-pointer flex-col rounded-xl border border-dashed border-slate-300 px-4 py-3 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40">
+        <label className={UPLOAD_LABEL_CLASS}>
           <span className="text-xs font-semibold text-indigo-600">
             {previewUrl ? 'Ganti Foto Alat' : 'Pilih Foto Alat'}
           </span>

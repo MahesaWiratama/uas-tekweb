@@ -17,8 +17,7 @@ export const useEquipmentStore = create((set, get) => ({
       if (USE_MOCK) {
         await simulateDelay();
         const currentEquipments = get().equipments;
-        const nextEquipments =
-          currentEquipments.length > 0 ? currentEquipments : MOCK_EQUIPMENTS;
+        const nextEquipments = currentEquipments.length > 0 ? currentEquipments : MOCK_EQUIPMENTS;
         set({
           equipments: nextEquipments,
           categories: MOCK_CATEGORIES,
@@ -47,9 +46,7 @@ export const useEquipmentStore = create((set, get) => ({
     try {
       if (USE_MOCK) {
         await simulateDelay(200);
-        const category = get().categories.find(
-          (item) => item.id === Number(payload.category_id),
-        );
+        const category = get().categories.find((item) => item.id === Number(payload.category_id));
         const newEquipment = {
           id: Date.now(),
           unit_code: payload.unit_code,
@@ -82,9 +79,7 @@ export const useEquipmentStore = create((set, get) => ({
     try {
       if (USE_MOCK) {
         await simulateDelay(200);
-        const category = get().categories.find(
-          (item) => item.id === Number(payload.category_id),
-        );
+        const category = get().categories.find((item) => item.id === Number(payload.category_id));
         set((state) => ({
           equipments: state.equipments.map((item) =>
             item.id === id

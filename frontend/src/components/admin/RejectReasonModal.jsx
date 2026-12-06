@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 
-export function RejectReasonModal({
-  borrowing,
-  isSubmitting = false,
-  onConfirm,
-  onCancel,
-}) {
+const CANCEL_BTN_CLASS = [
+  'rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium',
+  'text-slate-700 hover:bg-slate-50 disabled:opacity-50',
+].join(' ');
+const REJECT_BTN_CLASS = [
+  'rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white',
+  'hover:bg-rose-700 disabled:opacity-50',
+].join(' ');
+
+export function RejectReasonModal({ borrowing, isSubmitting = false, onConfirm, onCancel }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
@@ -37,12 +41,9 @@ export function RejectReasonModal({
               <AlertCircle className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Tolak Pengajuan Peminjaman
-              </h3>
+              <h3 className="text-base font-bold text-slate-900">Tolak Pengajuan Peminjaman</h3>
               <p className="mt-1 text-xs text-slate-600">
-                {borrowing.borrower?.name} — {borrowing.equipment?.name} (
-                {borrowing.quantity} unit)
+                {borrowing.borrower?.name} — {borrowing.equipment?.name} ({borrowing.quantity} unit)
               </p>
             </div>
           </div>
@@ -77,9 +78,7 @@ export function RejectReasonModal({
               placeholder="Contoh: Surat izin dosen pengampu belum dilampirkan atau stok sedang digunakan kelas lain."
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-rose-500"
             />
-            {error ? (
-              <p className="mt-1 text-xs font-medium text-rose-600">{error}</p>
-            ) : null}
+            {error ? <p className="mt-1 text-xs font-medium text-rose-600">{error}</p> : null}
           </div>
 
           <div className="flex justify-end gap-3">
@@ -87,15 +86,11 @@ export function RejectReasonModal({
               type="button"
               onClick={onCancel}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className={CANCEL_BTN_CLASS}
             >
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-            >
+            <button type="submit" disabled={isSubmitting} className={REJECT_BTN_CLASS}>
               {isSubmitting ? 'Menyimpan...' : 'Konfirmasi Tolak'}
             </button>
           </div>

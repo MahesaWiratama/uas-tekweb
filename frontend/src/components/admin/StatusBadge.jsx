@@ -21,6 +21,9 @@ const STATUS_CONFIG = {
   },
 };
 
+const BADGE_BASE_CLASS =
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium';
+
 export function StatusBadge({ status }) {
   const config = STATUS_CONFIG[status] || {
     label: status || 'Tidak diketahui',
@@ -29,9 +32,7 @@ export function StatusBadge({ status }) {
   };
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${config.classes}`}
-    >
+    <span className={`${BADGE_BASE_CLASS} ${config.classes}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
       {config.label}
     </span>

@@ -1,21 +1,26 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import {
-  resolveFileUrl,
-  validateEquipmentForm,
-  validateImageFile,
-} from '../../utils/fileHelper';
+import { resolveFileUrl, validateEquipmentForm, validateImageFile } from '../../utils/fileHelper';
+import { EquipmentFormFields } from './EquipmentFormFields';
 import { EquipmentPhotoInput } from './EquipmentPhotoInput';
 
-const CONDITION_OPTIONS = ['Baik', 'Perlu Kalibrasi', 'Rusak Ringan'];
-const INPUT_CLASS =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500';
+const MODAL_BOX_CLASS = [
+  'max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl',
+  'border border-slate-200 bg-white p-6 shadow-xl',
+].join(' ');
+const CANCEL_BTN_CLASS = [
+  'rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium',
+  'text-slate-700 hover:bg-slate-50 disabled:opacity-50',
+].join(' ');
+const SUBMIT_BTN_CLASS = [
+  'rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white',
+  'hover:bg-indigo-700 disabled:opacity-50',
+].join(' ');
 
 const getInitialValues = (equipment, categories) => ({
   unit_code: equipment?.unit_code || '',
   name: equipment?.name || '',
-  category_id:
-    equipment?.category_id || (categories[0]?.id ? String(categories[0].id) : ''),
+  category_id: equipment?.category_id || (categories[0]?.id ? String(categories[0].id) : ''),
   stock: equipment?.stock ?? 1,
   condition: equipment?.condition || 'Baik',
 });
@@ -28,13 +33,9 @@ export function EquipmentModal({
   onSubmit,
 }) {
   const isEditMode = Boolean(equipment?.id);
-  const [formValues, setFormValues] = useState(() =>
-    getInitialValues(equipment, categories),
-  );
+  const [formValues, setFormValues] = useState(() => getInitialValues(equipment, categories));
   const [photoFile, setPhotoFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(() =>
-    resolveFileUrl(equipment?.photo_url),
-  );
+  const [previewUrl, setPreviewUrl] = useState(() => resolveFileUrl(equipment?.photo_url));
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
@@ -74,7 +75,6 @@ export function EquipmentModal({
       setFormError(validationError);
       return;
     }
-
     await onSubmit({
       ...formValues,
       unit_code: formValues.unit_code.trim(),
@@ -86,13 +86,19 @@ export function EquipmentModal({
     });
   };
 
+  const submitLabel = isSubmitting
+    ? 'Menyimpan...'
+    : isEditMode
+      ? 'Simpan Perubahan'
+      : 'Simpan Alat';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className={MODAL_BOX_CLASS}>
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
             {isEditMode ? 'Ubah Data Peralatan' : 'Tambah Peralatan Baru'}
@@ -114,103 +120,27 @@ export function EquipmentModal({
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Kode Unit
-              </label>
-              <input
-                type="text"
-                value={formValues.unit_code}
-                onChange={(e) => handleFieldChange('unit_code', e.target.value)}
-                placeholder="Mis. ELK-003"
-                className={INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Kategori
-              </label>
-              <select
-                value={formValues.category_id}
-                onChange={(e) => handleFieldChange('category_id', e.target.value)}
-                className={INPUT_CLASS}
-              >
-                <option value="">Pilih kategori</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Nama Peralatan
-            </label>
-            <input
-              type="text"
-              value={formValues.name}
-              onChange={(e) => handleFieldChange('name', e.target.value)}
-              placeholder="Mis. Power Supply DC 30V"
-              className={INPUT_CLASS}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Stok Tersedia
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={formValues.stock}
-                onChange={(e) => handleFieldChange('stock', e.target.value)}
-                className={INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Kondisi
-              </label>
-              <select
-                value={formValues.condition}
-                onChange={(e) => handleFieldChange('condition', e.target.value)}
-                className={INPUT_CLASS}
-              >
-                {CONDITION_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
+          <EquipmentFormFields
+            formValues={formValues}
+            categories={categories}
+            onFieldChange={handleFieldChange}
+          />
           <EquipmentPhotoInput
             previewUrl={previewUrl}
             fileName={photoFile?.name}
             onPhotoChange={handlePhotoChange}
           />
-
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className={CANCEL_BTN_CLASS}
             >
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {isSubmitting ? 'Menyimpan...' : isEditMode ? 'Simpan Perubahan' : 'Simpan Alat'}
+            <button type="submit" disabled={isSubmitting} className={SUBMIT_BTN_CLASS}>
+              {submitLabel}
             </button>
           </div>
         </form>

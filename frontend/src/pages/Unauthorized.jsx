@@ -2,6 +2,11 @@ import { ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 
+const BACK_BTN_CLASS = [
+  'mt-6 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold',
+  'text-white transition hover:bg-slate-800',
+].join(' ');
+
 export function Unauthorized() {
   const navigate = useNavigate();
   const role = useAuthStore((state) => state.role);
@@ -21,19 +26,11 @@ export function Unauthorized() {
         <h1 className="text-xl font-bold text-slate-900">Akses Ditolak</h1>
         <p className="mt-2 text-sm text-slate-600">
           Halaman admin hanya dapat diakses oleh akun dengan role{' '}
-          <span className="font-semibold text-slate-900">laboran</span>. Role
-          Anda saat ini:{' '}
-          <span className="font-semibold text-rose-600">
-            {role || 'tidak diketahui'}
-          </span>
-          .
+          <span className="font-semibold text-slate-900">laboran</span>. Role Anda saat ini:{' '}
+          <span className="font-semibold text-rose-600">{role || 'tidak diketahui'}</span>.
         </p>
 
-        <button
-          type="button"
-          onClick={handleSwitchAccount}
-          className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-        >
+        <button type="button" onClick={handleSwitchAccount} className={BACK_BTN_CLASS}>
           Kembali ke Halaman Login
         </button>
       </div>
