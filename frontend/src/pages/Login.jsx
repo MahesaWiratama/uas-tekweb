@@ -12,7 +12,7 @@ export function Login() {
   const error = useAuthStore((state) => state.error);
   const login = useAuthStore((state) => state.login);
 
-  const [email, setEmail] = useState('arielfadly@undiksha.ac.id');
+  const [email, setEmail] = useState('laboran@lab.univ.ac.id');
   const [password, setPassword] = useState('password123');
 
   const saveStudentSession = (userObj) => {
@@ -23,7 +23,7 @@ export function Login() {
         name: userObj?.name || 'Ariel Fadly Purba',
         nim: userObj?.nim || '2305001001',
         email: userObj?.email || email,
-      })
+      }),
     );
   };
 
@@ -44,6 +44,8 @@ export function Login() {
         email: email || 'arielfadly@undiksha.ac.id',
         role: USER_ROLES.MAHASISWA || 'MAHASISWA',
       },
+      error: null,
+      isLoading: false,
     });
     saveStudentSession({ name: 'Ariel Fadly Purba', nim: '2305001001' });
     navigate('/mahasiswa/dashboard', { replace: true });
@@ -52,21 +54,21 @@ export function Login() {
   const handleLaboranLogin = async () => {
     localStorage.removeItem('student_token');
     localStorage.removeItem('student_user');
-    if (login) {
+    try {
       await login({ email, password, role: USER_ROLES.LABORAN });
-    } else {
-      useAuthStore.setState({
-        isAuthenticated: true,
-        role: USER_ROLES.LABORAN,
-        user: { name: 'Laboran Admin', role: USER_ROLES.LABORAN },
-      });
+      navigate('/admin/dashboard', { replace: true });
+    } catch {
+      // Pesan error sudah otomatis disimpan di state `error` milik useAuthStore
     }
-    navigate('/admin/dashboard', { replace: true });
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    handleStudentLogin();
+    if (email.toLowerCase().includes('laboran')) {
+      await handleLaboranLogin();
+    } else {
+      handleStudentLogin();
+    }
   };
 
   return (
@@ -96,7 +98,7 @@ export function Login() {
               htmlFor="login-email"
               className="mb-1.5 block text-sm font-semibold text-slate-700"
             >
-              Email / NIM Mahasiswa
+              Email / NIM
             </label>
             <input
               id="login-email"
@@ -104,7 +106,7 @@ export function Login() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-              placeholder="2305001001 / mahasiswa@undiksha.ac.id"
+              placeholder="laboran@lab.univ.ac.id / 2305001001"
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
             />
           </div>
@@ -131,13 +133,13 @@ export function Login() {
             disabled={isLoading}
             className="w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-950 shadow-md shadow-blue-900/20 disabled:opacity-50"
           >
-            {isLoading ? 'Memproses...' : 'Masuk Mahasiswa'}
+            {isLoading ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
 
         <div className="mt-6 border-t border-slate-200 pt-5">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Pilih Mode Masuk Demo
+            Pilih Akses Cepat
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -146,16 +148,17 @@ export function Login() {
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100"
             >
               <User className="h-4 w-4 text-blue-900" />
-              Masuk Mahasiswa
+              Mahasiswa
             </button>
 
             <button
               type="button"
               onClick={handleLaboranLogin}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+              disabled={isLoading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4 text-slate-600" />
-              Masuk Laboran
+              Laboran
             </button>
           </div>
         </div>
