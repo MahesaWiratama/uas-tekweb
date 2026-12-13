@@ -7,6 +7,8 @@ use App\Models\Equipment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ApiCoreTest extends TestCase
@@ -210,6 +212,117 @@ class ApiCoreTest extends TestCase
         $this->actingAs($laboran, 'sanctum')
             ->getJson('/api/dashboard/stats')
             ->assertOk()
-            ->assertJsonPath('data.returned_borrowings', 1);
+            ->assertJsonPath('data.returned_borrowings', 1)
+            ->assertJsonPath('data.shortage_returns', 0)
+            ->assertJsonPath('data.missing_units', 0);
+    }
+
+    public function test_return_checklist_tracks_missing_items_and_stock_accurately(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $mahasiswa = User::where('role', 'mahasiswa')->firstOrFail();
+        $laboran = User::where('role', 'laboran')->firstOrFail();
+        $equipment = Equipment::where('code_unit', 'JAR-001')->firstOrFail();
+        $initialStock = $equipment->stock;
+
+        // First borrowing: 5 units borrowed, only 3 returned (2 lost)
+        $shortageBorrow = $this->actingAs($mahasiswa, 'sanctum')
+            ->postJson('/api/borrowings', [
+                'equipment_id' => $equipment->id,
+                'quantity' => 5,
+                'borrow_date' => now()->toDateString(),
+                'return_date' => now()->addDays(2)->toDateString(),
+                'purpose' => 'Praktikum Routing',
+            ])->assertCreated();
+
+        $shortageId = $shortageBorrow->json('data.id');
+
+        $this->actingAs($laboran, 'sanctum')
+            ->patchJson("/api/borrowings/{$shortageId}/status", ['status' => 'approved'])
+            ->assertOk();
+
+        $this->assertEquals($initialStock - 5, $equipment->fresh()->stock);
+
+        // Reject returning more units than borrowed
+        $this->actingAs($laboran, 'sanctum')
+            ->patchJson("/api/borrowings/{$shortageId}/status", [
+                'status' => 'returned',
+                'returned_quantity' => 6,
+            ])
+            ->assertUnprocessable();
+
+        // Mark partial return with condition attachment: 3 returned, 2 missing
+        Storage::fake('public');
+        $attachment = UploadedFile::fake()->create('bukti-kondisi.jpg', 120, 'image/jpeg');
+
+        $returnResponse = $this->actingAs($laboran, 'sanctum')
+            ->post("/api/borrowings/{$shortageId}/status", [
+                'status' => 'returned',
+                'returned_quantity' => 3,
+                'return_condition' => 'rusak_ringan',
+                'return_notes' => '2 unit hilang saat praktikum.',
+                'return_attachment' => $attachment,
+            ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'returned')
+            ->assertJsonPath('data.borrowed_quantity', 5)
+            ->assertJsonPath('data.returned_quantity', 3)
+            ->assertJsonPath('data.missing_quantity', 2)
+            ->assertJsonPath('data.has_missing_items', true)
+            ->assertJsonPath('data.return_status', 'kurang')
+            ->assertJsonPath('data.return_condition', 'rusak_ringan')
+            ->assertJsonPath('data.return_notes', '2 unit hilang saat praktikum.');
+
+        $storedAttachmentPath = $returnResponse->json('data.return_attachment_path');
+        $this->assertNotEmpty($storedAttachmentPath);
+        Storage::disk('public')->assertExists($storedAttachmentPath);
+
+        // Stock only recovers the 3 returned units, not the 2 lost units
+        $this->assertEquals($initialStock - 2, $equipment->fresh()->stock);
+
+        // Second borrowing: complete return (1 of 1)
+        $completeBorrow = $this->actingAs($mahasiswa, 'sanctum')
+            ->postJson('/api/borrowings', [
+                'equipment_id' => $equipment->id,
+                'quantity' => 1,
+                'borrow_date' => now()->toDateString(),
+                'return_date' => now()->addDays(1)->toDateString(),
+            ])->assertCreated();
+
+        $completeId = $completeBorrow->json('data.id');
+
+        $this->actingAs($laboran, 'sanctum')
+            ->patchJson("/api/borrowings/{$completeId}/status", ['status' => 'approved'])
+            ->assertOk();
+
+        $this->actingAs($laboran, 'sanctum')
+            ->patchJson("/api/borrowings/{$completeId}/status", ['status' => 'returned'])
+            ->assertOk()
+            ->assertJsonPath('data.returned_quantity', 1)
+            ->assertJsonPath('data.missing_quantity', 0)
+            ->assertJsonPath('data.return_status', 'lengkap');
+
+        // Return list endpoint shows all returned items and filters shortages
+        $this->actingAs($laboran, 'sanctum')
+            ->getJson('/api/returns')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('summary.total_returned_transactions', 2)
+            ->assertJsonPath('summary.shortage_transactions', 1)
+            ->assertJsonPath('summary.total_missing_units', 2);
+
+        $this->actingAs($laboran, 'sanctum')
+            ->getJson('/api/returns?shortage_only=true')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $shortageId)
+            ->assertJsonPath('data.0.missing_quantity', 2);
+
+        $this->actingAs($laboran, 'sanctum')
+            ->getJson('/api/dashboard/stats')
+            ->assertOk()
+            ->assertJsonPath('data.shortage_returns', 1)
+            ->assertJsonPath('data.missing_units', 2);
     }
 }
