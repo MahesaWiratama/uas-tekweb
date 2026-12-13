@@ -1,4 +1,12 @@
-import { ClipboardCheck, FlaskConical, LayoutDashboard, LogOut, Package, X } from 'lucide-react';
+import {
+  ClipboardCheck,
+  FlaskConical,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  PackageCheck,
+  X,
+} from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 
@@ -17,6 +25,11 @@ const ADMIN_NAV_ITEMS = [
     to: '/admin/approvals',
     label: 'Approval Peminjaman',
     icon: ClipboardCheck,
+  },
+  {
+    to: '/admin/returns',
+    label: 'List Pengembalian',
+    icon: PackageCheck,
   },
 ];
 

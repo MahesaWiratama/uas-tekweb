@@ -1,31 +1,31 @@
 import { useState } from 'react';
 import { FlaskConical, ShieldCheck, User } from 'lucide-react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { USER_ROLES } from '../constants/apiEndpoints';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { USE_MOCK, USER_ROLES } from '../constants/apiEndpoints';
 import { useAuthStore } from '../store/useAuthStore';
+
+const DEMO_CREDENTIALS = {
+  [USER_ROLES.LABORAN]: {
+    email: 'laboran@undiksha.ac.id',
+    password: 'password123',
+  },
+  [USER_ROLES.MAHASISWA]: {
+    email: 'mahasiswa@undiksha.ac.id',
+    password: 'password123',
+  },
+};
 
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const role = useAuthStore((state) => state.role);
   const isLoading = useAuthStore((state) => state.isLoading);
   const error = useAuthStore((state) => state.error);
   const login = useAuthStore((state) => state.login);
 
-  const [email, setEmail] = useState('laboran@lab.univ.ac.id');
-  const [password, setPassword] = useState('password123');
-
-  const saveStudentSession = (userObj) => {
-    localStorage.setItem('student_token', 'mock-student-token-123');
-    localStorage.setItem(
-      'student_user',
-      JSON.stringify({
-        name: userObj?.name || 'Ariel Fadly Purba',
-        nim: userObj?.nim || '2305001001',
-        email: userObj?.email || email,
-      }),
-    );
-  };
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   if (isAuthenticated && role === USER_ROLES.LABORAN) {
     return <Navigate to="/admin/dashboard" replace />;
@@ -35,39 +35,45 @@ export function Login() {
     return <Navigate to="/mahasiswa/dashboard" replace />;
   }
 
-  const handleStudentLogin = () => {
-    useAuthStore.setState({
-      isAuthenticated: true,
-      role: USER_ROLES.MAHASISWA || 'MAHASISWA',
-      user: {
-        name: 'Ariel Fadly Purba',
-        email: email || 'arielfadly@undiksha.ac.id',
-        role: USER_ROLES.MAHASISWA || 'MAHASISWA',
-      },
-      error: null,
-      isLoading: false,
-    });
-    saveStudentSession({ name: 'Ariel Fadly Purba', nim: '2305001001' });
-    navigate('/mahasiswa/dashboard', { replace: true });
-  };
-
-  const handleLaboranLogin = async () => {
-    localStorage.removeItem('student_token');
-    localStorage.removeItem('student_user');
-    try {
-      await login({ email, password, role: USER_ROLES.LABORAN });
-      navigate('/admin/dashboard', { replace: true });
-    } catch {
-      // Pesan error sudah otomatis disimpan di state `error` milik useAuthStore
+  const navigateByRole = (userRole) => {
+    const redirectTarget = location.state?.from?.pathname;
+    if (redirectTarget && redirectTarget !== '/login') {
+      if (redirectTarget.startsWith('/admin') && userRole !== USER_ROLES.LABORAN) {
+        navigate('/unauthorized', { replace: true });
+        return;
+      }
+      navigate(redirectTarget, { replace: true });
+      return;
     }
+
+    if (userRole === USER_ROLES.LABORAN) {
+      navigate('/admin/dashboard', { replace: true });
+      return;
+    }
+    navigate('/mahasiswa/dashboard', { replace: true });
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (email.toLowerCase().includes('laboran')) {
-      await handleLaboranLogin();
-    } else {
-      handleStudentLogin();
+    try {
+      const result = await login({ email, password });
+      navigateByRole(result?.user?.role);
+    } catch {
+      // Pesan error sudah disimpan di useAuthStore.error
+    }
+  };
+
+  const handleQuickLogin = async (selectedRole) => {
+    try {
+      const credentials = USE_MOCK ? { role: selectedRole } : DEMO_CREDENTIALS[selectedRole];
+      if (!USE_MOCK && credentials) {
+        setEmail(credentials.email);
+        setPassword(credentials.password);
+      }
+      const result = await login(credentials);
+      navigateByRole(result?.user?.role);
+    } catch {
+      // Pesan error sudah disimpan di useAuthStore.error
     }
   };
 
@@ -80,9 +86,7 @@ export function Login() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">Masuk LabLend Undiksha</h1>
-            <p className="text-xs text-slate-500">
-              Sistem Peminjaman Alat Laboratorium
-            </p>
+            <p className="text-xs text-slate-500">Sistem Peminjaman Alat Laboratorium</p>
           </div>
         </div>
 
@@ -98,15 +102,15 @@ export function Login() {
               htmlFor="login-email"
               className="mb-1.5 block text-sm font-semibold text-slate-700"
             >
-              Email / NIM
+              Email
             </label>
             <input
               id="login-email"
-              type="text"
+              type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-              placeholder="laboran@lab.univ.ac.id / 2305001001"
+              placeholder="laboran@undiksha.ac.id / mahasiswa@undiksha.ac.id"
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
             />
           </div>
@@ -124,6 +128,7 @@ export function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
+              placeholder="Masukkan kata sandi"
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
             />
           </div>
@@ -131,7 +136,7 @@ export function Login() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-950 shadow-md shadow-blue-900/20 disabled:opacity-50"
+            className="w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-900/20 transition hover:bg-blue-950 disabled:opacity-50"
           >
             {isLoading ? 'Memproses...' : 'Masuk'}
           </button>
@@ -139,13 +144,14 @@ export function Login() {
 
         <div className="mt-6 border-t border-slate-200 pt-5">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Pilih Akses Cepat
+            Pilih Akses Cepat (Akun Demo)
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={handleStudentLogin}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100"
+              disabled={isLoading}
+              onClick={() => handleQuickLogin(USER_ROLES.MAHASISWA)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100 disabled:opacity-50"
             >
               <User className="h-4 w-4 text-blue-900" />
               Mahasiswa
@@ -153,8 +159,8 @@ export function Login() {
 
             <button
               type="button"
-              onClick={handleLaboranLogin}
               disabled={isLoading}
+              onClick={() => handleQuickLogin(USER_ROLES.LABORAN)}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4 text-slate-600" />

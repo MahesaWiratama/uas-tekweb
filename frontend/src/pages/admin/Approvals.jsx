@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ApprovalTable } from '../../components/admin/ApprovalTable';
 import { PermitPreviewModal } from '../../components/admin/PermitPreviewModal';
 import { RejectReasonModal } from '../../components/admin/RejectReasonModal';
+import { ReturnCheckModal } from '../../components/admin/ReturnCheckModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -33,6 +34,7 @@ export function Approvals() {
   const [previewingBorrowing, setPreviewingBorrowing] = useState(null);
   const [approvingBorrowing, setApprovingBorrowing] = useState(null);
   const [rejectingBorrowing, setRejectingBorrowing] = useState(null);
+  const [returningBorrowing, setReturningBorrowing] = useState(null);
 
   const loadBorrowings = useCallback(async () => {
     await fetchBorrowings();
@@ -90,16 +92,23 @@ export function Approvals() {
     }
   };
 
-  const handleMarkReturned = async (borrowing) => {
+  const handleConfirmReturn = async (returnPayload) => {
+    if (!returningBorrowing) return;
     try {
-      await updateBorrowingStatus(borrowing.id, {
+      const updated = await updateBorrowingStatus(returningBorrowing.id, {
         status: BORROWING_STATUSES.RETURNED,
+        ...returnPayload,
       });
+      const missingCount = updated?.missing_quantity ?? 0;
       showToast({
-        type: 'success',
-        title: 'Alat dikembalikan',
-        message: `${borrowing.equipment?.name} telah ditandai dikembalikan.`,
+        type: missingCount > 0 ? 'info' : 'success',
+        title: missingCount > 0 ? 'Pengembalian dicatat (ada barang kurang)' : 'Alat dikembalikan',
+        message:
+          missingCount > 0
+            ? `${returningBorrowing.equipment?.name}: kembali ${updated.returned_quantity}/${updated.borrowed_quantity} unit (${missingCount} kurang/hilang).`
+            : `${returningBorrowing.equipment?.name} dikembalikan lengkap.`,
       });
+      setReturningBorrowing(null);
     } catch (err) {
       showToast({
         type: 'error',
@@ -157,7 +166,7 @@ export function Approvals() {
           onPreviewPermit={setPreviewingBorrowing}
           onApprove={setApprovingBorrowing}
           onReject={setRejectingBorrowing}
-          onMarkReturned={handleMarkReturned}
+          onMarkReturned={setReturningBorrowing}
         />
       )}
 
@@ -187,6 +196,16 @@ export function Approvals() {
           isSubmitting={isSubmitting}
           onConfirm={handleConfirmReject}
           onCancel={() => setRejectingBorrowing(null)}
+        />
+      ) : null}
+
+      {returningBorrowing ? (
+        <ReturnCheckModal
+          key={returningBorrowing.id}
+          borrowing={returningBorrowing}
+          isSubmitting={isSubmitting}
+          onConfirm={handleConfirmReturn}
+          onCancel={() => setReturningBorrowing(null)}
         />
       ) : null}
     </div>

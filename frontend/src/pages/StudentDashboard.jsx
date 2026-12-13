@@ -1,43 +1,34 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback } from 'react';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
-import { Sparkles, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { StatusBadge } from '../components/admin/StatusBadge';
+import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
+import { SkeletonTable } from '../components/common/Skeleton';
+import { useFetch } from '../hooks/useFetch';
+import { borrowingService } from '../services/borrowingService';
 import { useAuthStore } from '../store/useAuthStore';
+import { formatDate } from '../utils/formatDate';
 
 export default function StudentDashboard() {
-  const [student, setStudent] = useState({
-    name: 'Ariel Fadly Purba',
-    nim: '2305001001',
-    email: 'arielfadly@undiksha.ac.id',
-    prodi: 'Ilmu Komputer (Undiksha)'
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
+  const loadMyBorrowings = useCallback(() => borrowingService.getMyBorrowings(), []);
+  const {
+    data: myBorrowings,
+    isLoading,
+    error,
+    refetch,
+  } = useFetch(loadMyBorrowings, {
+    initialData: [],
   });
 
-  useEffect(() => {
-    const savedUser = localStorage.getItem('student_user');
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setStudent((prev) => ({ ...prev, ...parsed }));
-      } catch (e) {
-        console.error(e);
-      }
-    }
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem('student_token');
-    localStorage.removeItem('student_user');
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-
-    useAuthStore.setState({
-      isAuthenticated: false,
-      role: null,
-      user: null,
-      error: null
-    });
-
-    window.location.replace('/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -48,19 +39,24 @@ export default function StudentDashboard() {
 
       <div className="min-h-screen bg-slate-100/70 flex flex-col justify-between font-sans">
         <div>
-          {/* NAVBAR ATAS KHUSUS DASHBOARD MAHASISWA WITH LOGO UNDIKSHA */}
           <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
-              <Link to="/" className="flex items-center gap-3 font-extrabold text-lg text-slate-900 group">
+              <Link
+                to="/"
+                className="flex items-center gap-3 font-extrabold text-lg text-slate-900 group"
+              >
                 <img
                   src="/logo-undiksha.png"
                   alt="Logo Undiksha"
                   className="w-9 h-9 object-contain mix-blend-multiply drop-shadow-sm transition group-hover:scale-105"
                   onError={(e) => {
-                    e.target.src = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Logo_Undiksha.png/600px-Logo_Undiksha.png";
+                    e.target.src =
+                      'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Logo_Undiksha.png/600px-Logo_Undiksha.png';
                   }}
                 />
-                <span>LabLend<span className="text-blue-900">Undiksha</span></span>
+                <span>
+                  LabLend<span className="text-blue-900">Undiksha</span>
+                </span>
               </Link>
 
               <button
@@ -74,7 +70,6 @@ export default function StudentDashboard() {
           </header>
 
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            {/* TOMBOL KEMBALI */}
             <div>
               <Link
                 to="/"
@@ -84,70 +79,122 @@ export default function StudentDashboard() {
               </Link>
             </div>
 
-            {/* HERO BANNER BIRU */}
             <div className="bg-blue-900 text-white p-8 sm:p-10 rounded-2xl shadow-lg relative overflow-hidden">
-              <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-700/30 rounded-full blur-2xl"></div>
+              <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-700/30 rounded-full blur-2xl" />
               <div className="relative z-10 max-w-2xl">
                 <span className="text-xs font-semibold text-blue-200 uppercase tracking-wider block mb-2">
                   Dashboard Mahasiswa
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
-                  Halo, Mahasiswa LabLend!
+                  Halo, {user?.name || 'Mahasiswa LabLend'}!
                 </h1>
                 <p className="text-blue-100 text-xs sm:text-sm leading-relaxed">
-                  Selamat datang di LabLend Undiksha. Temukan informasi peralatan praktikum dan kelola pengajuan peminjaman alat sesuai kebutuhan akademismu.
+                  Kelola pengajuan peminjaman peralatan praktikum dan pantau status persetujuan dari
+                  Laboran secara real-time.
                 </p>
               </div>
             </div>
 
-            {/* KOTAK PROFIL MAHASISWA */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
               <h2 className="text-base font-bold text-slate-900 mb-1">Profil Mahasiswa</h2>
-              <p className="text-xs text-slate-500 mb-6">Informasi akun mahasiswa yang terdaftar di LabLend Undiksha.</p>
+              <p className="text-xs text-slate-500 mb-6">
+                Informasi akun yang sedang aktif di LabLend Undiksha.
+              </p>
 
-              <div className="border-t border-slate-100 pt-5 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm">
+              <div className="border-t border-slate-100 pt-5 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm">
                 <div>
-                  <span className="block text-slate-400 font-semibold text-xs mb-1">Nama Lengkap</span>
-                  <p className="font-bold text-slate-800">{student.name}</p>
+                  <span className="block text-slate-400 font-semibold text-xs mb-1">
+                    Nama Lengkap
+                  </span>
+                  <p className="font-bold text-slate-800">{user?.name || '-'}</p>
                 </div>
-
                 <div>
-                  <span className="block text-slate-400 font-semibold text-xs mb-1">Email / NIM</span>
-                  <p className="font-bold text-slate-800">{student.email}</p>
+                  <span className="block text-slate-400 font-semibold text-xs mb-1">NIM / NIP</span>
+                  <p className="font-bold text-slate-800">{user?.nim_nip || '-'}</p>
+                </div>
+                <div>
+                  <span className="block text-slate-400 font-semibold text-xs mb-1">Email</span>
+                  <p className="font-bold text-slate-800">{user?.email || '-'}</p>
                 </div>
               </div>
             </div>
 
-            {/* CARD REKOMENDASI AI & AJUKAN PINJAM */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-900 text-[10px] font-extrabold tracking-wider uppercase mb-3">
-                  <Sparkles className="w-3 h-3" /> AI Recommendation
-                </span>
-                <h3 className="text-lg font-bold text-slate-900">Temukan Peralatan Praktikum yang Cocok Untukmu</h3>
-                <p className="text-slate-500 text-xs leading-relaxed mt-1">
-                  Tidak perlu mencari satu per satu. Gunakan fitur rekomendasi alat praktikum berdasarkan modul perkuliahan yang sedang kamu jalani.
-                </p>
-              </div>
-
-              <div className="pt-2 flex flex-wrap gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-900 text-[10px] font-extrabold tracking-wider uppercase mb-2">
+                    <Sparkles className="w-3 h-3" /> Riwayat Pengajuan Saya
+                  </span>
+                  <h2 className="text-lg font-bold text-slate-900">Daftar Peminjaman Alat</h2>
+                </div>
                 <Link
                   to="/borrow"
-                  className="bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs px-6 py-3 rounded-xl shadow-md transition inline-flex items-center gap-2"
+                  className="bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition inline-flex items-center gap-2 self-start"
                 >
                   Ajukan Peminjaman Alat <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
+
+              {error ? (
+                <ErrorState message={error} onRetry={refetch} />
+              ) : isLoading ? (
+                <SkeletonTable rows={3} columns={4} />
+              ) : !myBorrowings || myBorrowings.length === 0 ? (
+                <EmptyState
+                  title="Belum ada riwayat peminjaman"
+                  description="Ajukan peminjaman alat melalui Form Pinjam agar statusnya tercatat di sini."
+                />
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                      <tr>
+                        <th className="px-4 py-3">Alat</th>
+                        <th className="px-4 py-3">Jumlah</th>
+                        <th className="px-4 py-3">Tanggal</th>
+                        <th className="px-4 py-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {myBorrowings.map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-slate-900">
+                              {item.equipment?.name || '-'}
+                            </p>
+                            <p className="text-xs text-slate-500">{item.purpose}</p>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">{item.quantity} unit</td>
+                          <td className="px-4 py-3 text-xs text-slate-600">
+                            {formatDate(item.borrow_date)} s/d {formatDate(item.return_date)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <StatusBadge status={item.status} />
+                            {item.rejection_reason ? (
+                              <p className="mt-1 text-xs text-rose-600">
+                                Alasan: {item.rejection_reason}
+                              </p>
+                            ) : null}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </main>
         </div>
 
-        {/* FOOTER BAWAH */}
         <footer className="bg-blue-900 text-white text-center py-8 border-t border-blue-950 mt-12">
           <div className="max-w-7xl mx-auto px-4 text-xs space-y-2">
             <p className="font-bold text-sm">LabLend Undiksha</p>
-            <p className="text-blue-200 text-[11px]">Platform Informasi Peminjaman Peralatan Laboratorium Universitas Pendidikan Ganesha.</p>
-            <p className="text-blue-300/60 text-[10px] pt-4">© 2026 LabLend Undiksha. Universitas Pendidikan Ganesha.</p>
+            <p className="text-blue-200 text-[11px]">
+              Platform Informasi Peminjaman Peralatan Laboratorium Universitas Pendidikan Ganesha.
+            </p>
+            <p className="text-blue-300/60 text-[10px] pt-4">
+              © 2026 LabLend Undiksha. Universitas Pendidikan Ganesha.
+            </p>
           </div>
         </footer>
       </div>
