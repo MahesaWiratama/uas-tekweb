@@ -78,8 +78,11 @@ class EquipmentController extends Controller
             'description' => ['nullable', 'string'],
             'stock' => ['required', 'integer', 'min:0'],
             'condition' => ['sometimes', 'in:baik,rusak_ringan,rusak_berat,maintenance'],
-            'photo_path' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photo_path' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $this->handleEquipmentPhotoUpload($request, $validated);
 
         $equipment = Equipment::create($validated);
         $equipment->load('category');
@@ -106,8 +109,11 @@ class EquipmentController extends Controller
             'description' => ['nullable', 'string'],
             'stock' => ['sometimes', 'required', 'integer', 'min:0'],
             'condition' => ['sometimes', 'in:baik,rusak_ringan,rusak_berat,maintenance'],
-            'photo_path' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photo_path' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $this->handleEquipmentPhotoUpload($request, $validated);
 
         $equipment->update($validated);
         $equipment->load('category');
@@ -134,5 +140,17 @@ class EquipmentController extends Controller
             'success' => true,
             'message' => 'Data alat laboratorium berhasil dihapus.',
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $validated
+     */
+    private function handleEquipmentPhotoUpload(Request $request, array &$validated): void
+    {
+        unset($validated['photo']);
+
+        if ($request->hasFile('photo')) {
+            $validated['photo_path'] = $request->file('photo')->store('equipments', 'public');
+        }
     }
 }

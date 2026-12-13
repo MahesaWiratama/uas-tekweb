@@ -128,6 +128,20 @@ class ApiCoreTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.stock', 8);
 
+        // Laboran can also update equipment photo with multipart file upload (_method=PUT)
+        Storage::fake('public');
+        $photoFile = UploadedFile::fake()->create('alat.jpg', 100, 'image/jpeg');
+        $uploadResponse = $this->actingAs($laboran, 'sanctum')
+            ->post("/api/equipments/{$equipmentId}", [
+                '_method' => 'PUT',
+                'photo' => $photoFile,
+            ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $storedPhotoPath = $uploadResponse->json('data.photo_path');
+        $this->assertNotEmpty($storedPhotoPath);
+        Storage::disk('public')->assertExists($storedPhotoPath);
+
         $this->actingAs($laboran, 'sanctum')
             ->deleteJson("/api/equipments/{$equipmentId}")
             ->assertOk();

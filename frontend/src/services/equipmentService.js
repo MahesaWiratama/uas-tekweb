@@ -19,7 +19,7 @@ const CONDITION_TO_BACKEND = {
 const normalizeEquipment = (item) => ({
   ...item,
   unit_code: item.code_unit ?? item.unit_code,
-  photo_url: item.photo_path ?? item.photo_url ?? null,
+  photo_url: item.photo_url ?? item.photo_path ?? null,
   condition: CONDITION_TO_BACKEND[item.condition] || 'baik',
 });
 
@@ -29,6 +29,7 @@ const buildJsonPayload = (payload) => ({
   name: payload.name.trim(),
   stock: Number(payload.stock),
   condition: CONDITION_TO_BACKEND[payload.condition] || 'baik',
+  photo_path: payload.photo_path ? String(payload.photo_path).trim() : null,
 });
 
 export const equipmentService = {

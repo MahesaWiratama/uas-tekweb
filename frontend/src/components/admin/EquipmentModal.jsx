@@ -35,6 +35,11 @@ export function EquipmentModal({
   const isEditMode = Boolean(equipment?.id);
   const [formValues, setFormValues] = useState(() => getInitialValues(equipment, categories));
   const [photoFile, setPhotoFile] = useState(null);
+  const [photoUrlInput, setPhotoUrlInput] = useState(() =>
+    equipment?.photo_path && String(equipment.photo_path).startsWith('http')
+      ? equipment.photo_path
+      : '',
+  );
   const [previewUrl, setPreviewUrl] = useState(() => resolveFileUrl(equipment?.photo_url));
   const [formError, setFormError] = useState('');
 
@@ -64,8 +69,20 @@ export function EquipmentModal({
       URL.revokeObjectURL(previewUrl);
     }
     setPhotoFile(file);
+    setPhotoUrlInput('');
     setPreviewUrl(URL.createObjectURL(file));
     setFormError('');
+  };
+
+  const handlePhotoUrlChange = (value) => {
+    setPhotoUrlInput(value);
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPhotoFile(null);
+    const trimmed = value.trim();
+    setPreviewUrl(trimmed ? resolveFileUrl(trimmed) : resolveFileUrl(equipment?.photo_url));
+    if (formError) setFormError('');
   };
 
   const handleSubmit = async (event) => {
@@ -75,6 +92,12 @@ export function EquipmentModal({
       setFormError(validationError);
       return;
     }
+    const trimmedUrl = photoUrlInput.trim();
+    const existingLocalPath =
+      equipment?.photo_path && !String(equipment.photo_path).startsWith('http')
+        ? equipment.photo_path
+        : null;
+
     await onSubmit({
       ...formValues,
       unit_code: formValues.unit_code.trim(),
@@ -82,6 +105,7 @@ export function EquipmentModal({
       category_id: Number(formValues.category_id),
       stock: Number(formValues.stock),
       photo_file: photoFile,
+      photo_path: trimmedUrl || existingLocalPath || null,
       photo_preview: previewUrl,
     });
   };
@@ -128,7 +152,9 @@ export function EquipmentModal({
           <EquipmentPhotoInput
             previewUrl={previewUrl}
             fileName={photoFile?.name}
+            photoUrlInput={photoUrlInput}
             onPhotoChange={handlePhotoChange}
+            onPhotoUrlChange={handlePhotoUrlChange}
           />
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <button
