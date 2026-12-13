@@ -1,5 +1,6 @@
 import { Check, Eye, RotateCcw, X } from 'lucide-react';
-import { BORROWING_STATUSES } from '../../constants/apiEndpoints';
+import { BORROWING_STATUSES, RETURN_CONDITION_LABELS } from '../../constants/apiEndpoints';
+import { resolveFileUrl } from '../../utils/fileHelper';
 import { formatDate } from '../../utils/formatDate';
 import { StatusBadge } from './StatusBadge';
 
@@ -78,6 +79,32 @@ export function ApprovalTable({
                     <p className="mt-1 max-w-xs text-xs text-rose-600">
                       Alasan: {borrowing.rejection_reason}
                     </p>
+                  ) : null}
+                  {borrowing.status === BORROWING_STATUSES.RETURNED ? (
+                    <div className="mt-1 max-w-xs space-y-0.5 text-xs text-slate-600">
+                      <p>
+                        Kembali: {borrowing.returned_quantity ?? borrowing.quantity}/
+                        {borrowing.quantity} unit
+                        {borrowing.missing_quantity > 0
+                          ? ` • Kurang ${borrowing.missing_quantity}`
+                          : ' • Lengkap'}
+                        {borrowing.return_condition
+                          ? ` (${RETURN_CONDITION_LABELS[borrowing.return_condition] || borrowing.return_condition})`
+                          : ''}
+                      </p>
+                      {borrowing.return_attachment_url || borrowing.return_attachment_path ? (
+                        <a
+                          href={resolveFileUrl(
+                            borrowing.return_attachment_url || borrowing.return_attachment_path,
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block font-medium text-indigo-600 hover:underline"
+                        >
+                          Lihat lampiran kondisi
+                        </a>
+                      ) : null}
+                    </div>
                   ) : null}
                 </td>
                 <td className="px-4 py-3">

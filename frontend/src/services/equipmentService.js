@@ -45,9 +45,22 @@ export const equipmentService = {
       await simulateDelay();
       return MOCK_EQUIPMENTS.map(normalizeEquipment);
     }
-    const response = await api.get(EQUIPMENT_ENDPOINTS.LIST);
+    const response = await api.get(EQUIPMENT_ENDPOINTS.LIST, {
+      params: { all: true },
+    });
     const items = response.data?.data || [];
     return items.map(normalizeEquipment);
+  },
+
+  async getById(id) {
+    if (USE_MOCK) {
+      await simulateDelay(150);
+      const found =
+        MOCK_EQUIPMENTS.find((item) => String(item.id) === String(id)) || MOCK_EQUIPMENTS[0];
+      return normalizeEquipment(found);
+    }
+    const response = await api.get(EQUIPMENT_ENDPOINTS.DETAIL(id));
+    return normalizeEquipment(response.data?.data || response.data);
   },
 
   async create(payload) {

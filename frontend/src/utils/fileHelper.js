@@ -1,7 +1,9 @@
 import { API_BASE_URL } from '../constants/apiEndpoints';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_RETURN_ATTACHMENT_TYPES = [...ALLOWED_IMAGE_TYPES, 'application/pdf'];
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+const MAX_RETURN_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 
 export const validateImageFile = (file) => {
   if (!file) {
@@ -62,6 +64,53 @@ export const buildEquipmentFormData = (payload, { isUpdate = false } = {}) => {
   }
   if (isUpdate) {
     formData.append('_method', 'PUT');
+  }
+
+  return formData;
+};
+
+export const validateReturnAttachmentFile = (file) => {
+  if (!file) {
+    return { isValid: true, error: null };
+  }
+
+  if (!ALLOWED_RETURN_ATTACHMENT_TYPES.includes(file.type)) {
+    return {
+      isValid: false,
+      error: 'Lampiran kondisi barang harus berupa JPG, PNG, WEBP, atau PDF.',
+    };
+  }
+
+  if (file.size > MAX_RETURN_ATTACHMENT_BYTES) {
+    return {
+      isValid: false,
+      error: 'Ukuran lampiran maksimal 4 MB.',
+    };
+  }
+
+  return { isValid: true, error: null };
+};
+
+export const buildReturnStatusFormData = ({
+  returned_quantity,
+  return_condition,
+  return_notes,
+  return_attachment,
+}) => {
+  const formData = new FormData();
+  formData.append('status', 'returned');
+
+  if (returned_quantity !== undefined && returned_quantity !== null) {
+    formData.append('returned_quantity', String(returned_quantity));
+  }
+  if (return_condition) {
+    formData.append('return_condition', return_condition);
+  }
+  if (return_notes !== undefined && return_notes !== null && String(return_notes).trim()) {
+    formData.append('return_notes', String(return_notes).trim());
+  }
+  if (return_attachment instanceof File) {
+    formData.append('return_attachment', return_attachment);
   }
 
   return formData;

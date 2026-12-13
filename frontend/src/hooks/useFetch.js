@@ -75,7 +75,7 @@ export const useFetch = (fetcher, options = {}) => {
     return () => {
       isCancelled = true;
     };
-  }, [immediate]);
+  }, [immediate, fetcher]);
 
   return {
     data,

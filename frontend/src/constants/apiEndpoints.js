@@ -22,9 +22,25 @@ export const CATEGORY_ENDPOINTS = {
 
 export const BORROWING_ENDPOINTS = {
   LIST: '/api/borrowings',
+  RETURNS: '/api/returns',
+  MY_LIST: '/api/borrowings/my',
   DETAIL: (id) => `/api/borrowings/${id}`,
   UPDATE_STATUS: (id) => `/api/borrowings/${id}/status`,
   STATS: '/api/dashboard/stats',
+};
+
+export const RETURN_CONDITIONS = {
+  BAIK: 'baik',
+  RUSAK_RINGAN: 'rusak_ringan',
+  RUSAK_BERAT: 'rusak_berat',
+  HILANG: 'hilang',
+};
+
+export const RETURN_CONDITION_LABELS = {
+  baik: 'Baik',
+  rusak_ringan: 'Rusak Ringan',
+  rusak_berat: 'Rusak Berat',
+  hilang: 'Hilang',
 };
 
 export const AI_ENDPOINTS = {
