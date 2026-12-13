@@ -6,6 +6,22 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EquipmentController;
 use Illuminate\Support\Facades\Route;
 
+// ==========================================
+// IMPORT CONTROLLER NANDA (AI & File Upload)
+// ==========================================
+use App\Http\Controllers\Api\AIController;
+use App\Http\Controllers\Api\FileUploadController;
+
+// ==========================================
+// ROUTE NANDA (AI & Upload)
+// ==========================================
+Route::post('/ai/recommend', [AIController::class, 'recommend']);
+Route::post('/upload/foto-alat', [FileUploadController::class, 'uploadFotoAlat']);
+Route::post('/upload/berkas', [FileUploadController::class, 'uploadBerkas']);
+
+// ==========================================
+// ROUTE OOMEN (Auth, Katalog, Transaksi)
+// ==========================================
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
