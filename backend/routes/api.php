@@ -47,6 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Borrowing Verification & Approval
         Route::get('/borrowings', [BorrowingController::class, 'index']);
-        Route::patch('/borrowings/{borrowing}/status', [BorrowingController::class, 'updateStatus']);
+        Route::get('/returns', [BorrowingController::class, 'returns']);
+        Route::match(['patch', 'post'], '/borrowings/{borrowing}/status', [BorrowingController::class, 'updateStatus']);
     });
 });
