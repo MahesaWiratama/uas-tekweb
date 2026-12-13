@@ -23,7 +23,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Alat crimping konektor RJ45 dan pemotong kabel UTP Cat5e/Cat6 untuk praktikum jaringan.',
                 'stock' => 15,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Crimping_tool_TP.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Jaringan'],
@@ -32,7 +32,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Alat penguji koneksi pin kabel UTP straight dan cross berbasis LED indikator.',
                 'stock' => 12,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Network_cable_tester_IMGP1639_smial_wp.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Jaringan'],
@@ -41,7 +41,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'RouterBoard MikroTik 4 port Ethernet + Wireless untuk konfigurasi routing dan firewall.',
                 'stock' => 10,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/MikroTik.png?width=600',
             ],
             [
                 'category_id' => $categories['Lab Jaringan'],
@@ -50,7 +50,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Switch managed 8 port mendukung VLAN tagging untuk praktikum switching jaringan.',
                 'stock' => 6,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Network_switch.png?width=600',
             ],
             [
                 'category_id' => $categories['Lab Embedded'],
@@ -59,7 +59,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Board mikrokontroler Arduino Uno R3 lengkap dengan kabel USB dan breadboard.',
                 'stock' => 20,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_UNO.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Embedded'],
@@ -68,7 +68,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Mikrokontroler dual-core dengan WiFi & BLE untuk praktikum Internet of Things (IoT).',
                 'stock' => 18,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/ESP32_Dev_Board.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Embedded'],
@@ -77,7 +77,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Paket sensor suhu/kelembaban DHT22, jarak HC-SR04, modul relay, dan kabel jumper.',
                 'stock' => 14,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/DHT22-Temperatur-Sensor.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Elektronika'],
@@ -86,7 +86,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Alat ukur tegangan AC/DC, arus, hambatan, dan kontinuitas rangkaian elektronika.',
                 'stock' => 10,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Digital_multimeter.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Elektronika'],
@@ -95,7 +95,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Osiloskop digital 2 kanal 100MHz untuk analisis bentuk gelombang sinyal.',
                 'stock' => 4,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Modern_Digital_Oscilloscope.jpg?width=600',
             ],
             [
                 'category_id' => $categories['Lab Multimedia'],
@@ -104,7 +104,7 @@ class EquipmentSeeder extends Seeder
                 'description' => 'Kamera lensa kit 18-55mm beserta tripod untuk praktikum videografi dan fotografi.',
                 'stock' => 5,
                 'condition' => 'baik',
-                'photo_path' => null,
+                'photo_path' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Nikon_DSLR_camera_D850.jpg?width=600',
             ],
         ];
 
